@@ -986,6 +986,35 @@ function doDownload(){
  const _re=renderEntries;renderEntries=function(){_re();if(cta&&DB.entries.length)cta.style.display=''};
 })();
 
+/* cadastro unificado: só o nome já cadastra e lança + importar pergunta relatório */
+(function(){
+ const page=$('page-launch');if(!page)return;
+ const first=page.querySelector('.glass.panel');
+ const div=document.createElement('div');div.className='glass panel';div.style.marginBottom='14px';
+ div.innerHTML='<h3 class="panel-title">Cadastro rápido unificado</h3><p class="panel-sub">Coloque só o nome do produto e já funciona como cadastro. Se preencher quantidade e valor, ele também lança na hora.</p><div class="lg">'
+ +'<div class="field"><label for="uNome">Nome do produto</label><input id="uNome" list="prodList" placeholder="Ex.: Fibra óptica 2km"></div>'
+ +'<div class="field"><label for="uQtd">Quantidade</label><input id="uQtd" inputmode="decimal"></div>'
+ +'<div class="field"><label for="uPreco">Preço / valor unitário</label><input id="uPreco" inputmode="decimal"></div>'
+ +'<div class="field"><label for="uData">Data</label><input id="uData" type="date"></div>'
+ +'<div class="field"><label for="uTipo">Tipo</label><select id="uTipo"><option>saída</option><option>entrada</option><option>venda</option><option>consumo</option><option>perda</option><option>devolução</option></select></div>'
+ +'<button class="btn primary" id="uAdd">＋ Salvar</button></div><div class="msg" id="uMsg" role="status"></div>';
+ first.parentNode.insertBefore(div,first);
+ $('uAdd').onclick=()=>{const nome=$('uNome').value.trim();if(!nome)return setMsg('uMsg','Coloque pelo menos o nome do produto.',false);
+  let p=DB.catalog.find(x=>x.nome.toLowerCase()===nome.toLowerCase());
+  const preco=N($('uPreco').value||0),qtd=N($('uQtd').value||0);
+  if(!p){p={id:uid(),cod:'P'+(DB.catalog.length+1),nome,cat:'',un:'un',preco:isNaN(preco)?0:preco,custo:0};DB.catalog.push(p)}
+  else if(!isNaN(preco)&&preco>0)p.preco=preco;
+  let extra='';
+  if(!isNaN(qtd)&&qtd>0){const d=$('uData').value||new Date().toISOString().slice(0,10);
+   DB.entries.push({id:uid(),data:d,prod:nome,qtd,preco:isNaN(preco)?p.preco:preco,desc:0,imp:0,resp:'',tipo:$('uTipo').value});syncRows();extra=' e lançamento salvo'}
+  persist();renderCatalog();renderEntries();renderDashboard();
+  ['uNome','uQtd','uPreco'].forEach(i=>$(i).value='');$('uNome').focus();
+  setMsg('uMsg','Produto “'+nome+'” cadastrado'+extra+'. Pode colocar o próximo.',true)};
+ const _imp=importFile;
+ importFile=async function(f){await _imp(f);
+  if(rows.length&&confirm('Dados importados. Quer criar um relatório a partir deles agora?'))downloadReport('')};
+})();
+
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
