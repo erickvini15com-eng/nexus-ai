@@ -399,8 +399,13 @@ function tableToRows(T,fname){T=T.filter(r=>r.some(c=>String(c==null?'':c).trim(
  const qtdI=findCol(['quantidade','qtd','qtde','quant','unidades'],[tecI,prodI]);
  const unitI=findCol(['preco unitario','valor unitario','preco un','valor un','custo unitario','preco','unitario'],[tecI,prodI,qtdI]);
  const totI=findCol(['valor total','total','gasto','custo total','valor','custo','preco total'],[tecI,prodI,qtdI,unitI]);
+ const dimNames=['cidade','regiao','loja','filial','departamento','setor','categoria','grupo','cliente','fornecedor','status','tipo','bairro','estado','uf','unidade','equipe','turno','canal','vendedor','marca','modelo','origem','destino','centro de custo','projeto','obra','contrato'];
+ let dimI=-1,dimNome='';
+ for(const dn of dimNames){const i=findCol([dn],[tecI,prodI,dateI,qtdI,unitI,totI,mi,vi]);if(i<0)continue;
+  const vals=new Set(body.map(r=>String(r[i]==null?'':r[i]).trim()).filter(Boolean));
+  if(vals.size>=1){dimI=i;dimNome=String(T[0][i]).trim();break}}
  const entries=[];
- if(tecI>=0||prodI>=0){
+ if(tecI>=0||prodI>=0||dimI>=0){
   const hoje=new Date().toISOString().slice(0,10);
   const isoDate=v=>{if(v==null||v==='')return hoje;
    if(typeof v=='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);
@@ -411,15 +416,18 @@ function tableToRows(T,fname){T=T.filter(r=>r.some(c=>String(c==null?'':c).trim(
   body.forEach((r,ri)=>{
    const resp=tecI>=0?String(r[tecI]==null?'':r[tecI]).trim():'';
    const prod=prodI>=0?String(r[prodI]==null?'':r[prodI]).trim():'';
-   if(!resp&&!prod)return;
+   const dimVal=dimI>=0?String(r[dimI]==null?'':r[dimI]).trim():'';
+   if(!resp&&!prod&&!dimVal)return;
    let qtd=qtdI>=0?num(r[qtdI]):NaN;
    let preco=unitI>=0?num(r[unitI]):NaN;
    const total=totI>=0?num(r[totI]):NaN;
    if(isNaN(qtd)&&isNaN(preco)&&isNaN(total))return;
    if(isNaN(qtd))qtd=1;
    if(isNaN(preco))preco=!isNaN(total)&&qtd?total/qtd:0;
-   entries.push({data:isoDate(dateI>=0?r[dateI]:(mi>=0?r[mi]:'')),prod:prod||'Material',qtd,preco,desc:0,imp:0,resp,tipo:'saída',
-     srcKey:norm(fname)+'|'+ri+'|'+norm(resp)+'|'+norm(prod)+'|'+qtd+'|'+preco});
+   const ent={data:isoDate(dateI>=0?r[dateI]:(mi>=0?r[mi]:'')),prod:prod||'Material',qtd,preco,desc:0,imp:0,resp,tipo:'saída',
+     srcKey:norm(fname)+'|'+ri+'|'+norm(resp)+'|'+norm(prod)+'|'+norm(dimNome)+'='+norm(dimVal)+'|'+qtd+'|'+preco};
+   if(dimVal)ent.dim={nome:dimNome,valor:dimVal};
+   entries.push(ent);
   });
  }
  const tecs=[...new Set(entries.map(e=>e.resp).filter(Boolean))];
@@ -1348,8 +1356,9 @@ function doDownload(){
 
  /* ---- Visão geral dinâmica: meses, técnicos ou produtos conforme os dados ---- */
  function statsBy(field){
+  const keyOf=typeof field==='function'?field:e=>e[field];
   const m=new Map();
-  (DB.entries||[]).forEach(e=>{const k=String(e[field]||'').trim();if(!k)return;
+  (DB.entries||[]).forEach(e=>{const k=String(keyOf(e)||'').trim();if(!k)return;
    const o=m.get(k)||{k,n:0,q:0,v:0,prods:new Map(),tecs:new Map()};o.n++;o.q+=+e.qtd||0;o.v+=tot(e);
    if(e.prod)o.prods.set(e.prod,(o.prods.get(e.prod)||0)+tot(e));
    if(e.resp&&String(e.resp).trim())o.tecs.set(String(e.resp).trim(),(o.tecs.get(String(e.resp).trim())||0)+tot(e));
@@ -1360,8 +1369,19 @@ function doDownload(){
    o.topTec=[...o.tecs.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3)});
   return{G,total};
  }
+ let dimNomeAtual='';
+ function detectDim(){
+  const byName=new Map();
+  (DB.entries||[]).forEach(e=>{if(e.dim&&e.dim.nome&&String(e.dim.valor||'').trim()){
+   const o=byName.get(e.dim.nome)||{n:0,vals:new Set()};o.n++;o.vals.add(String(e.dim.valor).trim());byName.set(e.dim.nome,o)}});
+  let best='',bestN=0;
+  byName.forEach((o,nome)=>{if(o.vals.size>=2&&o.n>bestN){best=nome;bestN=o.n}});
+  return best;
+ }
  function detectMode(){
   const E=DB.entries||[];
+  dimNomeAtual=detectDim();
+  if(dimNomeAtual)return 'dim';
   if(E.some(e=>String(e.resp||'').trim()))return 'tec';
   if(E.some(e=>String(e.prod||'').trim()))return 'prod';
   return 'mes';
@@ -1376,7 +1396,7 @@ function doDownload(){
   if(!bar)return;
   mode=detectMode();
   const label=bar.querySelector('.period-label'),mb=$('monthButtons'),cs=$('compareSelect');
-  if(label)label.textContent=mode==='mes'?'PERÍODO EM FOCO':mode==='tec'?'TÉCNICO EM FOCO':'PRODUTO EM FOCO';
+  if(label)label.textContent=mode==='mes'?'PERÍODO EM FOCO':mode==='tec'?'TÉCNICO EM FOCO':mode==='prod'?'PRODUTO EM FOCO':(dimNomeAtual||'ITEM').toUpperCase()+' EM FOCO';
   if(mb)mb.style.display=mode==='mes'?'':'none';
   if(cs)cs.style.display=mode==='mes'?'':'none';
   dynBox.style.display=mode==='mes'?'none':'';
@@ -1384,9 +1404,9 @@ function doDownload(){
  }
  function renderDyn(){
   if(!dynBox)return;
-  const isTec=mode==='tec';
-  const{G,total}=statsBy(isTec?'resp':'prod');
-  const noun=isTec?'técnico':'produto',Noun=isTec?'Técnico':'Produto';
+  const isTec=mode==='tec',isDim=mode==='dim';
+  const{G,total}=statsBy(isDim?(e=>e.dim&&e.dim.nome===dimNomeAtual?e.dim.valor:''):isTec?'resp':'prod');
+  const noun=isDim?dimNomeAtual.toLowerCase():isTec?'técnico':'produto',Noun=isDim?dimNomeAtual:isTec?'Técnico':'Produto';
   if(!G.length){dynBox.innerHTML='';return}
   if(!selItem||!G.some(o=>o.k===selItem))selItem=G[0].k;
   const o=G.find(x=>x.k===selItem),mx=Math.max(...G.map(x=>x.v),1);
@@ -1398,7 +1418,7 @@ function doDownload(){
    else{const pc=o.v?(top.v-o.v)/o.v*100:null;
     comp=esc(top.k)+' '+(isTec?'gastou':'movimentou')+' '+brl(top.v-o.v)+' a mais que '+esc(o.k)+(pc!=null?' ('+fmt(pc)+'% a mais)':'')+'.'}
   }
-  const detail=isTec
+  const detail=(isTec||isDim)
    ?(o.topProd.length?'<p class="panel-sub">Produtos mais usados: '+o.topProd.map(([n,v])=>esc(n)+' ('+brl(v)+')').join(' · ')+'</p>':'')
    :(o.topTec.length?'<p class="panel-sub">Técnicos que mais usaram: '+o.topTec.map(([n,v])=>esc(n)+' ('+brl(v)+')').join(' · ')+'</p>':'');
   dynBox.innerHTML='<div class="glass panel" style="margin-bottom:14px">'
@@ -1416,7 +1436,7 @@ function doDownload(){
    +'</div></div>';
   dynBox.querySelectorAll('[data-dyn]').forEach(b=>b.onclick=()=>{selItem=b.dataset.dyn;renderDyn()});
  }
- window.__nxTec.detectMode=detectMode;window.__nxTec.applyMode=applyMode;window.__nxTec.statsBy=statsBy;
+ window.__nxTec.detectMode=detectMode;window.__nxTec.detectDim=detectDim;window.__nxTec.dimNome=()=>dimNomeAtual;window.__nxTec.applyMode=applyMode;window.__nxTec.statsBy=statsBy;
  const _rd3=renderDashboard;renderDashboard=function(){_rd3();applyMode()};
  const _ra3=renderAll;renderAll=function(){_ra3();applyMode()};
  applyMode();
