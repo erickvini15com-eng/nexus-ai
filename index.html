@@ -1015,6 +1015,193 @@ function doDownload(){
   if(rows.length&&confirm('Dados importados. Quer criar um relatório a partir deles agora?'))downloadReport('')};
 })();
 
+
+/* ===== Grade unificada: produtos + números + valores (planilha editável) ===== */
+(function(){
+ const page=$('page-launch');if(!page)return;
+ const quick=$('uNome');if(quick){const qp=quick.closest('.glass.panel');if(qp)qp.remove()}
+ const FIELDS=['nome','cod','cat','qtd','preco','custo'];
+ const LABELS=['Produto','Código','Categoria','Quantidade','Preço','Custo','Total','Lucro'];
+ DB.gridCols=Array.isArray(DB.gridCols)?DB.gridCols:[];
+ if(!Array.isArray(DB.gridRows)||!DB.gridRows.length){
+   DB.gridRows=(DB.catalog||[]).map(p=>({nome:p.nome||'',cod:p.cod||'',cat:p.cat||'',qtd:'',preco:p.preco||'',custo:p.custo||'',extra:[]}));
+   while(DB.gridRows.length<10)DB.gridRows.push({nome:'',cod:'',cat:'',qtd:'',preco:'',custo:'',extra:[]});
+ }
+ const letter=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+ const num=v=>{const x=N(String(v==null?'':v).replace(/\s/g,''));return isNaN(x)?0:x};
+ const rowTotal=r=>num(r.qtd)*num(r.preco), rowLucro=r=>num(r.qtd)*(num(r.preco)-num(r.custo));
+ let saveT=0;const persistSoon=()=>{clearTimeout(saveT);saveT=setTimeout(persist,400)};
+ const style=document.createElement('style');
+ style.textContent='.nxg-wrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:12px}'
+ +'.nxg{border-collapse:collapse;width:100%;min-width:760px;font-size:11px}'
+ +'.nxg th,.nxg td{border:1px solid var(--line);padding:0;text-align:left;white-space:nowrap}'
+ +'.nxg thead th{background:#ffffff10;padding:7px 9px;color:var(--muted);font-weight:600}'
+ +'.nxg thead th b{color:var(--cyan,#7dd3fc);margin-right:6px}'
+ +'.nxg td input{width:100%;min-width:84px;background:transparent;border:0;outline:none;color:var(--txt);padding:8px 9px;font-size:11px}'
+ +'.nxg td input:focus{background:#8b7cff22}'
+ +'.nxg td.calc{padding:8px 9px;color:var(--txt);background:#ffffff06;font-weight:600}'
+ +'.nxg td.rn{padding:8px 9px;color:var(--muted);text-align:center;background:#ffffff06}'
+ +'.nxg tfoot td{padding:8px 9px;font-weight:700;background:#8b7cff18}'
+ +'.nxg-btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}';
+ document.head.appendChild(style);
+ const div=document.createElement('div');div.className='glass panel';div.style.marginBottom='14px';div.id='nxGridPanel';
+ div.innerHTML='<h3 class="panel-title">Produtos, números e valores — tudo numa grade só</h3>'
+ +'<p class="panel-sub">Só o nome do produto já cadastra. Preencha quantas linhas quiser (20, 50...), adicione colunas novas e cole dados de uma planilha direto numa célula. Total e Lucro calculam sozinhos ao digitar.</p>'
+ +'<div class="nxg-btns"><button class="btn" id="nxgAddRow">+ Linha</button><button class="btn" id="nxgAdd10">+ 10 linhas</button>'
+ +'<button class="btn" id="nxgAddCol">+ Coluna</button>'
+ +'<button class="btn primary" id="nxgSave">Salvar tudo</button>'
+ +'<button class="btn" id="nxgReport">Fazer relatório com esses dados</button>'
+ +'<button class="btn" id="nxgProject">Criar projeto e dashboard</button></div>'
+ +'<div id="nxgModels" style="display:none;margin-bottom:12px"><p class="panel-sub" style="margin-bottom:8px">Escolha o modelo do relatório em Excel:</p>'
+ +'<div class="nxg-btns" style="margin:0"><button class="btn" data-model="simples">Modelo Simples</button>'
+ +'<button class="btn" data-model="executivo">Modelo Executivo</button>'
+ +'<button class="btn" data-model="estoque">Modelo Estoque/Produtos</button></div></div>'
+ +'<div class="nxg-wrap"><table class="nxg" id="nxgTable"></table></div>'
+ +'<div class="msg" id="nxgMsg" role="status"></div>';
+ const first=page.querySelector('.glass.panel');
+ first.parentNode.insertBefore(div,first);
+ const table=$('nxgTable');
+ function render(){
+   const cols=LABELS.concat(DB.gridCols);
+   let h='<thead><tr><th></th>'+cols.map((c,i)=>'<th><b>'+letter(i)+'</b>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>';
+   DB.gridRows.forEach((r,ri)=>{
+     h+='<tr><td class="rn">'+(ri+1)+'</td>';
+     FIELDS.forEach(f=>{h+='<td><input data-r="'+ri+'" data-f="'+f+'" value="'+esc(r[f]==null?'':r[f])+'"'+(f==='nome'?' list="prodList"':'')+'></td>'});
+     h+='<td class="calc" data-calc="total-'+ri+'">'+brl(rowTotal(r))+'</td><td class="calc" data-calc="lucro-'+ri+'">'+brl(rowLucro(r))+'</td>';
+     DB.gridCols.forEach((c,ci)=>{h+='<td><input data-r="'+ri+'" data-x="'+ci+'" value="'+esc((r.extra||[])[ci]||'')+'"></td>'});
+     h+='</tr>';
+   });
+   const tq=DB.gridRows.reduce((a,r)=>a+num(r.qtd),0),tv=DB.gridRows.reduce((a,r)=>a+rowTotal(r),0),tl=DB.gridRows.reduce((a,r)=>a+rowLucro(r),0);
+   h+='</tbody><tfoot><tr><td></td><td colspan="3">Totais</td><td id="nxgTq">'+fmt(tq)+'</td><td></td><td></td><td id="nxgTv">'+brl(tv)+'</td><td id="nxgTl">'+brl(tl)+'</td>'
+     +DB.gridCols.map(()=>'<td></td>').join('')+'</tr></tfoot>';
+   table.innerHTML=h;
+ }
+ function refreshCalc(ri){
+   const r=DB.gridRows[ri];
+   const t=table.querySelector('[data-calc="total-'+ri+'"]'),l=table.querySelector('[data-calc="lucro-'+ri+'"]');
+   if(t)t.textContent=brl(rowTotal(r));if(l)l.textContent=brl(rowLucro(r));
+   $('nxgTq').textContent=fmt(DB.gridRows.reduce((a,x)=>a+num(x.qtd),0));
+   $('nxgTv').textContent=brl(DB.gridRows.reduce((a,x)=>a+rowTotal(x),0));
+   $('nxgTl').textContent=brl(DB.gridRows.reduce((a,x)=>a+rowLucro(x),0));
+ }
+ table.addEventListener('input',e=>{
+   const inp=e.target.closest('input');if(!inp)return;
+   const ri=+inp.dataset.r,r=DB.gridRows[ri];if(!r)return;
+   if(inp.dataset.f)r[inp.dataset.f]=inp.value;
+   else{r.extra=r.extra||[];r.extra[+inp.dataset.x]=inp.value}
+   refreshCalc(ri);persistSoon();
+ });
+ table.addEventListener('paste',e=>{
+   const inp=e.target.closest('input');if(!inp)return;
+   const txt=(e.clipboardData||window.clipboardData).getData('text');
+   if(!/[\t\n]/.test(txt))return;
+   e.preventDefault();
+   const startR=+inp.dataset.r;
+   const startC=inp.dataset.f?FIELDS.indexOf(inp.dataset.f):6+2+(+inp.dataset.x);
+   const lines=txt.replace(/\r/g,'').split('\n').filter((l,i,a)=>l.trim()||i<a.length-1);
+   lines.forEach((line,li)=>{
+     const ri=startR+li;
+     while(DB.gridRows.length<=ri)DB.gridRows.push({nome:'',cod:'',cat:'',qtd:'',preco:'',custo:'',extra:[]});
+     const cells=line.split(line.includes('\t')?'\t':';');
+     cells.forEach((val,ci)=>{
+       const col=startC+ci,r=DB.gridRows[ri];
+       if(col<FIELDS.length)r[FIELDS[col]]=val.trim();
+       else if(col>=8){r.extra=r.extra||[];r.extra[col-8]=val.trim()}
+     });
+   });
+   render();persistSoon();
+   setMsg('nxgMsg',lines.length+' linha(s) colada(s) na grade. Confira e toque em Salvar tudo.',true);
+ });
+ const emptyRow=()=>({nome:'',cod:'',cat:'',qtd:'',preco:'',custo:'',extra:[]});
+ $('nxgAddRow').onclick=()=>{DB.gridRows.push(emptyRow());render();persistSoon()};
+ $('nxgAdd10').onclick=()=>{for(let i=0;i<10;i++)DB.gridRows.push(emptyRow());render();persistSoon()};
+ $('nxgAddCol').onclick=()=>{
+   const nome=prompt('Nome da nova coluna (ex.: Fornecedor, Estoque, Observação):');
+   if(!nome||!nome.trim())return;
+   DB.gridCols.push(nome.trim());render();persistSoon();
+   setMsg('nxgMsg','Coluna '+letter(7+DB.gridCols.length)+' “'+nome.trim()+'” adicionada.',true);
+ };
+ function saveAll(silent){
+   let cad=0,lan=0;const hoje=new Date().toISOString().slice(0,10);
+   DB.gridRows.forEach(r=>{
+     const nome=String(r.nome||'').trim();if(!nome)return;
+     let p=DB.catalog.find(x=>x.nome.toLowerCase()===nome.toLowerCase())
+        ||(r.cod&&DB.catalog.find(x=>String(x.cod).toLowerCase()===String(r.cod).trim().toLowerCase()));
+     const extra={};DB.gridCols.forEach((c,i)=>{if(r.extra&&r.extra[i])extra[c]=r.extra[i]});
+     if(!p){p={id:uid(),cod:String(r.cod||'').trim()||('P'+(DB.catalog.length+1)),nome,cat:String(r.cat||'').trim(),un:'un',preco:num(r.preco),custo:num(r.custo)};DB.catalog.push(p);cad++}
+     else{p.nome=nome;if(r.cod)p.cod=String(r.cod).trim();if(r.cat)p.cat=String(r.cat).trim();if(num(r.preco))p.preco=num(r.preco);if(num(r.custo))p.custo=num(r.custo)}
+     if(Object.keys(extra).length)p.extra=extra;
+     const qtd=num(r.qtd);
+     if(qtd>0){
+       const sig=[nome,qtd,num(r.preco)].join('|');
+       let e=r.entryId&&DB.entries.find(x=>x.id===r.entryId);
+       if(e){e.prod=nome;e.qtd=qtd;e.preco=num(r.preco)}
+       else{e={id:uid(),data:hoje,prod:nome,qtd,preco:num(r.preco),desc:0,imp:0,resp:'',tipo:'saída'};DB.entries.push(e);r.entryId=e.id;lan++}
+       r.savedSig=sig;
+     }else if(r.entryId){
+       DB.entries=DB.entries.filter(x=>x.id!==r.entryId);delete r.entryId;delete r.savedSig;
+     }
+   });
+   syncRows();persist();renderCatalog();renderEntries();renderDashboard();
+   if(!silent)setMsg('nxgMsg','Tudo salvo: '+cad+' produto(s) novo(s) cadastrado(s), '+lan+' lançamento(s) novo(s). Salvar de novo sem mudar nada não duplica.',true);
+   return{cad,lan};
+ }
+ $('nxgSave').onclick=()=>saveAll(false);
+ function reportHTML(model){
+   const data=new Date().toLocaleDateString('pt-BR');
+   const rowsG=DB.gridRows.filter(r=>String(r.nome||'').trim());
+   const tq=rowsG.reduce((a,r)=>a+num(r.qtd),0),tv=rowsG.reduce((a,r)=>a+rowTotal(r),0),tl=rowsG.reduce((a,r)=>a+rowLucro(r),0);
+   const titulos={simples:'Relatório de produtos',executivo:'Relatório Executivo — NEXUS AI',estoque:'Relatório de Estoque e Produtos'};
+   const headBg=model==='executivo'?'#1b2234':model==='estoque'?'#0f766e':'#e5e7eb';
+   const headFg=model==='simples'?'#111827':'#ffffff';
+   let cols,body,foot;
+   if(model==='simples'){
+     cols=['Produto','Quantidade','Preço','Total'];
+     body=rowsG.map(r=>'<tr><td>'+esc(r.nome)+'</td><td>'+fmt(num(r.qtd))+'</td><td>'+brl(num(r.preco))+'</td><td>'+brl(rowTotal(r))+'</td></tr>').join('');
+     foot='<tr><td><b>Totais</b></td><td><b>'+fmt(tq)+'</b></td><td></td><td><b>'+brl(tv)+'</b></td></tr>';
+   }else{
+     cols=LABELS.concat(DB.gridCols);
+     body=rowsG.map(r=>'<tr><td>'+esc(r.nome)+'</td><td>'+esc(r.cod||'')+'</td><td>'+esc(r.cat||'')+'</td><td>'+fmt(num(r.qtd))+'</td><td>'+brl(num(r.preco))+'</td><td>'+brl(num(r.custo))+'</td><td>'+brl(rowTotal(r))+'</td><td>'+brl(rowLucro(r))+'</td>'
+       +DB.gridCols.map((c,i)=>'<td>'+esc((r.extra||[])[i]||'')+'</td>').join('')+'</tr>').join('');
+     foot='<tr><td colspan="3"><b>Totais</b></td><td><b>'+fmt(tq)+'</b></td><td></td><td></td><td><b>'+brl(tv)+'</b></td><td><b>'+brl(tl)+'</b></td>'
+       +DB.gridCols.map(()=>'<td></td>').join('')+'</tr>';
+   }
+   const resumo=model==='executivo'
+     ?'<p><b>Resumo:</b> '+rowsG.length+' produto(s) · quantidade total '+fmt(tq)+' · valor total '+brl(tv)+' · lucro estimado '+brl(tl)+'.</p>':'';
+   return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8">'
+     +'<style>body{font-family:Calibri,Arial,sans-serif}table{border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px 10px;font-size:12pt}th{background:'+headBg+';color:'+headFg+'}tfoot td{background:#eef2ff}h1{font-size:16pt}</style></head><body>'
+     +'<h1>'+titulos[model]+'</h1><p>Gerado em '+data+' pelo NEXUS AI</p>'+resumo
+     +'<table><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody><tfoot>'+foot+'</tfoot></table>'
+     +'</body></html>';
+ }
+ window.__nxGrid={reportHTML,saveAll,render};
+ $('nxgReport').onclick=()=>{
+   if(!DB.gridRows.some(r=>String(r.nome||'').trim()))return setMsg('nxgMsg','Preencha pelo menos um produto na grade antes do relatório.',false);
+   const m=$('nxgModels');m.style.display=m.style.display==='none'?'':'none';
+ };
+ $('nxgModels').addEventListener('click',e=>{
+   const b=e.target.closest('[data-model]');if(!b)return;
+   const model=b.dataset.model;
+   saveAll(true);
+   dl2('relatorio_nexus_'+model+'.xls',reportHTML(model),'application/vnd.ms-excel;charset=utf-8');
+   setMsg('nxgMsg','Relatório modelo '+model+' baixado em Excel (.xls).',true);
+ });
+ $('nxgProject').onclick=()=>{
+   if(!DB.gridRows.some(r=>String(r.nome||'').trim()))return setMsg('nxgMsg','Preencha pelo menos um produto na grade antes de criar o projeto.',false);
+   const nome=prompt('Nome do novo projeto com esses dados:','Projeto da grade');
+   if(!nome||!nome.trim())return;
+   saveAll(true);saveActive();
+   const ids=new Set(DB.gridRows.map(r=>r.entryId).filter(Boolean));
+   const entries=JSON.parse(JSON.stringify(DB.entries.filter(e=>ids.has(e.id))));
+   const p=newProj(nome.trim(),'Grade de produtos');p.entries=entries;
+   const m=new Map();entries.forEach(e=>{const[y,mo]=e.data.split('-').map(Number),k=y*12+mo-1,o=m.get(k)||{k,month:MN[mo-1]+'/'+y,value:0};o.value+=e.qtd;m.set(k,o)});
+   p.rows=[...m.values()].sort((a,b)=>a.k-b.k).map(o=>({month:o.month,value:Math.round(o.value*100)/100}));
+   persist();openProj(p.id,true);
+   toast('Projeto “'+p.name+'” criado e aberto no dashboard.');
+ };
+ render();
+})();
+
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
