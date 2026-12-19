@@ -71,7 +71,8 @@
       pwField('nx-pw', 'SENHA', 'current-password') +
       '<button class="btn primary nx-auth-btn" id="nx-login">Entrar</button>' +
       '<div class="nx-auth-links"><button class="nx-link" id="nx-go-signup">Criar conta</button>' +
-      '<button class="nx-link" id="nx-go-forgot">Esqueci minha senha</button></div>');
+      '<button class="nx-link" id="nx-go-forgot">Trocar senha pelo e-mail</button></div>' +
+      '<p class="nx-sub">Não lembra a senha? Toque em “Trocar senha pelo e-mail”: enviamos um link e você cria uma senha nova, sem precisar da antiga.</p>');
     wireEyes();
     var btn = body.querySelector('#nx-login');
     function submit() { doLogin(btn); }
@@ -97,10 +98,10 @@
   }
 
   function screenForgot(prefillEmail) {
-    show('<h2>Esqueci minha senha</h2><p class="nx-sub">Informe seu e-mail e enviaremos um link seguro para você criar uma senha nova.</p>' +
+    show('<h2>Trocar senha pelo e-mail</h2><p class="nx-sub">Informe seu e-mail e enviaremos um link seguro. Por esse link você cria uma senha nova, sem precisar lembrar da senha antiga.</p>' +
       '<div class="nx-msg" role="alert"></div>' +
       '<div class="nx-field"><label for="nx-email">E-MAIL</label><input id="nx-email" type="email" autocomplete="email" value="' + esc(prefillEmail || '') + '"></div>' +
-      '<button class="btn primary nx-auth-btn" id="nx-forgot">Enviar link de recuperação</button>' +
+      '<button class="btn primary nx-auth-btn" id="nx-forgot">Enviar link para trocar a senha</button>' +
       '<div class="nx-auth-links"><button class="nx-link" id="nx-go-login">Voltar para entrar</button></div>');
     var btn = body.querySelector('#nx-forgot');
     btn.onclick = function () { doForgot(btn); };
@@ -305,8 +306,11 @@
     var el = document.getElementById('nx-sync-status');
     if (el) el.textContent = text;
   }
+  var pushBusy = false, pushAgain = false;
   function pushCloud(manual) {
     if (!sb || !user || applyingCloud) return;
+    if (pushBusy) { pushAgain = true; return; }
+    pushBusy = true;
     setSyncStatus('Sincronizando…');
     sb.from('user_data').upsert(
       { user_id: user.id, payload: localPayload(), updated_at: new Date().toISOString() },
@@ -314,7 +318,8 @@
     ).then(function (r) {
       if (r.error) setSyncStatus('Não foi possível sincronizar agora. Seus dados continuam salvos neste navegador.');
       else setSyncStatus('Dados sincronizados com sua conta às ' + new Date().toLocaleTimeString('pt-BR') + '.');
-    }).catch(function () { setSyncStatus('Sem conexão para sincronizar. Seus dados continuam salvos neste navegador.'); });
+    }).catch(function () { setSyncStatus('Sem conexão para sincronizar. Seus dados continuam salvos neste navegador.'); })
+      .then(function () { pushBusy = false; if (pushAgain) { pushAgain = false; schedulePush(); } });
   }
   function schedulePush() {
     if (!user) return;
