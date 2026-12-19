@@ -151,10 +151,17 @@
       busy(btn, false, 'Criar conta');
       if (r.error) {
         if (/already registered|already exists/i.test(r.error.message || ''))
-          return msg('err', 'Este e-mail já tem conta. Use “Já tenho conta” para entrar ou recupere a senha.');
+          return msg('err', 'Este e-mail já tem conta no NEXUS AI. Toque em “Já tenho conta” para entrar, ou em “Esqueci minha senha” se não lembrar a senha.');
+        if (/rate limit|too many|security purposes|after \d+ seconds/i.test(r.error.message || ''))
+          return msg('err', 'Você tentou algumas vezes seguidas e o sistema pausou por segurança. Aguarde alguns minutos e tente de novo. Se você já criou a conta, é só confirmar o e-mail e entrar.');
         return msg('err', 'Não foi possível criar a conta agora. Tente de novo em alguns minutos.');
       }
       if (r.data && r.data.session) return; // confirmação desligada: já entra logado
+      // Com confirmação por e-mail ligada, o Supabase não devolve erro para
+      // e-mail já cadastrado: devolve um usuário sem identidades. Avisar a
+      // pessoa em vez de fingir que uma conta nova foi criada.
+      if (r.data && r.data.user && Array.isArray(r.data.user.identities) && r.data.user.identities.length === 0)
+        return msg('err', 'Este e-mail já tem conta no NEXUS AI. Toque em “Já tenho conta” para entrar. Se ainda não confirmou, abra o link do e-mail de confirmação que enviamos.');
       msg('ok', 'Conta criada! Enviamos um e-mail de confirmação para ' + email + '. Abra o link do e-mail e depois entre com sua senha.');
     }).catch(function () { busy(btn, false, 'Criar conta'); msg('err', 'Não foi possível conectar. Verifique sua internet e tente de novo.'); });
   }
