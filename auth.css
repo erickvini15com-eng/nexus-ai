@@ -33,3 +33,5 @@ body.light .nx-msg.ok{color:#0c7a5c}
 .nx-acct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:12px}
 .nx-acct-grid .nx-field{margin:0}
 #nx-sync-status{font-size:10.5px;color:var(--muted)}
+#nx-logout-side{margin-left:auto;flex:none;background:transparent;border:1px solid var(--line,rgba(255,255,255,.18));color:inherit;border-radius:10px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer;opacity:.85}
+#nx-logout-side:hover{opacity:1}

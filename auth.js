@@ -224,6 +224,19 @@
     };
     panel.querySelector('#nx-sync-now').onclick = function () { pushCloud(true); };
     panel.querySelector('#nx-change-pw').onclick = function () { doChangePassword(panel); };
+    // Botão de sair visível na barra lateral, junto do usuário logado.
+    var side = document.querySelector('.sidebar .user');
+    if (side && !document.getElementById('nx-logout-side')) {
+      var out = document.createElement('button');
+      out.id = 'nx-logout-side';
+      out.type = 'button';
+      out.textContent = 'Sair';
+      out.title = 'Sair da conta';
+      out.onclick = function () {
+        sb.auth.signOut().then(function () { user = null; screenLogin(''); });
+      };
+      side.appendChild(out);
+    }
   }
 
   function panelMsg(panel, kind, text) {
