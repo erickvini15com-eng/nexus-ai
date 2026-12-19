@@ -969,6 +969,23 @@ function doDownload(){
  const inp=$('chatInput');if(inp)inp.addEventListener('focus',toBottom);
 })();
 
+/* mais opções em produtos/lançamentos + salvar como relatório ou projeto */
+(function(){
+ const cat=$('cCat'),un=$('cUn');
+ if(cat){cat.setAttribute('list','catList');cat.insertAdjacentHTML('afterend','<datalist id="catList"><option value="Fibra óptica"><option value="Cabos"><option value="Conectores"><option value="Equipamentos"><option value="Ferramentas"><option value="EPI"><option value="Material de instalação"><option value="Outros"></datalist>')}
+ if(un){un.setAttribute('list','unList');un.insertAdjacentHTML('afterend','<datalist id="unList"><option value="un"><option value="m"><option value="km"><option value="kg"><option value="caixa"><option value="rolo"><option value="par"><option value="kit"></datalist>')}
+ const add=$('cAdd');
+ if(add)add.insertAdjacentHTML('beforebegin','<div class="field"><label for="cEst">Estoque atual</label><input id="cEst" inputmode="decimal"></div><div class="field"><label for="cMin">Estoque mínimo</label><input id="cMin" inputmode="decimal"></div><div class="field"><label for="cForn">Fornecedor</label><input id="cForn"></div>');
+ const _add=add&&add.onclick;
+ if(add)add.onclick=()=>{const before=DB.catalog.length;_add&&_add();if(DB.catalog.length>before){const p=DB.catalog[DB.catalog.length-1];p.estoque=N($('cEst').value||0);p.minimo=N($('cMin').value||0);p.fornecedor=$('cForn').value.trim();persist();['cEst','cMin','cForn'].forEach(i=>$(i).value='');setMsg('cMsg','Produto cadastrado. Pode cadastrar o próximo.',true);$('cCod').focus()}};
+ const cta=$('ctaBox');
+ if(cta){cta.insertAdjacentHTML('beforeend',' <button class="btn" id="gSaveProj">▦ Salvar como projeto</button>');
+  const b=$('gSaveProj');b.onclick=()=>{if(!DB.entries.length&&!rows.length)return setMsg('lMsg','Faça ao menos um lançamento antes de salvar como projeto.',false);
+   const nome=prompt('Nome do projeto que será criado com estes produtos e lançamentos:',(PJ()?PJ().name:'Meu projeto')+' — relatório');if(!nome)return;
+   saveActive();const p=newProj(nome.trim(),'Lançamentos');p.entries=JSON.parse(JSON.stringify(DB.entries));p.rows=JSON.parse(JSON.stringify(rows));persist();openProj(p.id,true);toast('Projeto “'+p.name+'” criado e aberto na Visão geral.')}} 
+ const _re=renderEntries;renderEntries=function(){_re();if(cta&&DB.entries.length)cta.style.display=''};
+})();
+
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
