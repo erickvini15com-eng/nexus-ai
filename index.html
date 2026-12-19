@@ -958,7 +958,7 @@ function doDownload(){
 
 /* seletor de projeto na Visão geral + rolagem automática do chat */
 (function(){
- function fillProj(){const sel=$('ovProjSel');if(!sel||!window.DB)return;const cur=DB.cur;
+ function fillProj(){const sel=$('ovProjSel');if(!sel||typeof DB==='undefined')return;const cur=DB.cur;
   sel.innerHTML=(DB.projects||[]).map(p=>'<option value="'+p.id+'"'+(p.id==cur?' selected':'')+'>'+esc(p.name)+'</option>').join('')||'<option>Sem projeto</option>';
   const p=(DB.projects||[]).find(x=>x.id==cur);const nm=$('ovProjName');if(nm)nm.textContent='';const t=$('ovProjTitle');if(t)t.textContent=p?p.name:'Sem projeto';}
  const sel=$('ovProjSel');if(sel)sel.onchange=()=>{openProj(sel.value,false);fillProj();toast('Projeto aberto: '+sel.options[sel.selectedIndex].text)};
