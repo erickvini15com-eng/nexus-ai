@@ -1048,7 +1048,8 @@ function doDownload(){
  div.innerHTML='<h3 class="panel-title">Produtos, números e valores — tudo numa grade só</h3>'
  +'<p class="panel-sub">Só o nome do produto já cadastra. Preencha quantas linhas quiser (20, 50...), adicione colunas novas e cole dados de uma planilha direto numa célula. Total e Lucro calculam sozinhos ao digitar.</p>'
  +'<div class="nxg-btns"><button class="btn" id="nxgAddRow">+ Linha</button><button class="btn" id="nxgAdd10">+ 10 linhas</button>'
- +'<button class="btn" id="nxgAddCol">+ Coluna</button>'
+ +'<button class="btn" id="nxgDelRow">− Linha</button><button class="btn" id="nxgDel10">− 10 linhas</button>'
+ +'<button class="btn" id="nxgAddCol">+ Coluna</button><button class="btn" id="nxgDelCol">− Coluna</button>'
  +'<button class="btn primary" id="nxgSave">Salvar tudo</button>'
  +'<button class="btn" id="nxgReport">Fazer relatório com esses dados</button>'
  +'<button class="btn" id="nxgProject">Criar projeto e dashboard</button></div>'
@@ -1063,13 +1064,13 @@ function doDownload(){
  const table=$('nxgTable');
  function render(){
    const cols=LABELS.concat(DB.gridCols);
-   let h='<thead><tr><th></th>'+cols.map((c,i)=>'<th><b>'+letter(i)+'</b>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>';
+   let h='<thead><tr><th></th>'+cols.map((c,i)=>'<th><b>'+letter(i)+'</b>'+esc(c)+(i>=8?' <button class="btn mini" data-delcol="'+(i-8)+'" title="Excluir esta coluna">×</button>':'')+'</th>').join('')+'<th></th></tr></thead><tbody>';
    DB.gridRows.forEach((r,ri)=>{
      h+='<tr><td class="rn">'+(ri+1)+'</td>';
      FIELDS.forEach(f=>{h+='<td><input data-r="'+ri+'" data-f="'+f+'" value="'+esc(r[f]==null?'':r[f])+'"'+(f==='nome'?' list="prodList"':'')+'></td>'});
      h+='<td class="calc" data-calc="total-'+ri+'">'+brl(rowTotal(r))+'</td><td class="calc" data-calc="lucro-'+ri+'">'+brl(rowLucro(r))+'</td>';
      DB.gridCols.forEach((c,ci)=>{h+='<td><input data-r="'+ri+'" data-x="'+ci+'" value="'+esc((r.extra||[])[ci]||'')+'"></td>'});
-     h+='</tr>';
+     h+='<td class="rn"><button class="btn mini" data-delrow="'+ri+'" title="Excluir esta linha">×</button></td></tr>';
    });
    const tq=DB.gridRows.reduce((a,r)=>a+num(r.qtd),0),tv=DB.gridRows.reduce((a,r)=>a+rowTotal(r),0),tl=DB.gridRows.reduce((a,r)=>a+rowLucro(r),0);
    h+='</tbody><tfoot><tr><td></td><td colspan="3">Totais</td><td id="nxgTq">'+fmt(tq)+'</td><td></td><td></td><td id="nxgTv">'+brl(tv)+'</td><td id="nxgTl">'+brl(tl)+'</td>'
@@ -1121,6 +1122,13 @@ function doDownload(){
    DB.gridCols.push(nome.trim());render();persistSoon();
    setMsg('nxgMsg','Coluna '+letter(7+DB.gridCols.length)+' “'+nome.trim()+'” adicionada.',true);
  };
+ $('nxgDelRow').onclick=()=>{if(DB.gridRows.length>1)DB.gridRows.pop();render();persistSoon()};
+ $('nxgDel10').onclick=()=>{DB.gridRows.splice(Math.max(1,DB.gridRows.length-10));render();persistSoon()};
+ $('nxgDelCol').onclick=()=>{if(!DB.gridCols.length)return setMsg('nxgMsg','Não há coluna extra para excluir. As colunas A até H são fixas.',false);const c=DB.gridCols.pop();DB.gridRows.forEach(r=>{if(r.extra)r.extra.length=DB.gridCols.length});render();persistSoon();setMsg('nxgMsg','Coluna “'+c+'” excluída.',true)};
+ table.addEventListener('click',e=>{const dr=e.target.closest('[data-delrow]'),dc=e.target.closest('[data-delcol]');
+  if(dr){const ri=+dr.dataset.delrow,r=DB.gridRows[ri];if(r&&(r.nome||r.qtd)&&!confirm('Excluir esta linha da grade?'))return;DB.gridRows.splice(ri,1);if(!DB.gridRows.length)DB.gridRows.push(emptyRow());render();persistSoon()}
+  if(dc){const ci=+dc.dataset.delcol;if(!confirm('Excluir a coluna “'+DB.gridCols[ci]+'”?'))return;DB.gridCols.splice(ci,1);DB.gridRows.forEach(r=>{if(r.extra)r.extra.splice(ci,1)});render();persistSoon()}});
+ ['change','keyup'].forEach(ev=>table.addEventListener(ev,e=>{const inp=e.target.closest('input');if(inp)refreshCalc(+inp.dataset.r)}));
  function saveAll(silent){
    let cad=0,lan=0;const hoje=new Date().toISOString().slice(0,10);
    DB.gridRows.forEach(r=>{
