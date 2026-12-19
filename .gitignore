@@ -1,0 +1,17 @@
+# Segredos — nunca versionar
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+service-account*.json
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependências e builds (se um dia existirem)
+node_modules/
+dist/

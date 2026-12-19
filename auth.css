@@ -1,0 +1,35 @@
+/* NEXUS — tela de acesso (login/cadastro/recuperação) e conta.
+   Usa as mesmas variáveis visuais do aplicativo. */
+#nx-auth{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 75% -10%,rgba(112,87,255,.22),transparent 45%),radial-gradient(ellipse at 5% 55%,rgba(33,169,199,.14),transparent 42%),var(--bg)}
+#nx-auth.show{display:flex}
+.nx-auth-card{width:min(430px,100%);max-height:94vh;overflow:auto;background:linear-gradient(145deg,rgba(23,30,47,.94),rgba(13,19,32,.94));border:1px solid var(--line2);border-radius:24px;box-shadow:var(--shadow);padding:34px 32px}
+body.light .nx-auth-card{background:linear-gradient(145deg,#ffffff,#f4f6fc)}
+.nx-auth-logo{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.nx-auth-logo .logo-symbol{width:44px;height:44px;border-radius:15px;background:linear-gradient(140deg,#8b7cff,#40cde0);display:grid;place-items:center;color:#fff;font-size:20px}
+.nx-auth-logo b{font:800 17px Manrope;letter-spacing:.14em;display:block}
+.nx-auth-logo small{font-size:8px;color:var(--muted);letter-spacing:.32em}
+.nx-auth-card h2{font:700 23px Manrope;margin:0 0 6px}
+.nx-auth-card .nx-sub{font-size:11.5px;color:var(--muted);line-height:1.65;margin:0 0 20px}
+.nx-field{display:grid;gap:7px;margin:13px 0}
+.nx-field label{font-size:9.5px;color:var(--muted);letter-spacing:.08em;font-weight:600}
+.nx-pw{position:relative;display:flex}
+.nx-field input{width:100%;background:var(--surface2);border:1px solid var(--line2);border-radius:11px;padding:12px 42px 12px 13px;color:var(--txt);outline:none;font-size:12.5px}
+.nx-field input:focus{border-color:#9b8cff88}
+.nx-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font-size:14px;padding:6px;cursor:pointer}
+.nx-msg{display:none;font-size:11.5px;line-height:1.6;border-radius:11px;padding:11px 13px;margin:14px 0}
+.nx-msg.err{display:block;background:#ff728b16;border:1px solid #ff728b44;color:#ffb3c1}
+body.light .nx-msg.err{color:#b02a45}
+.nx-msg.ok{display:block;background:#54d6ad14;border:1px solid #54d6ad44;color:#8fe8cb}
+body.light .nx-msg.ok{color:#0c7a5c}
+.nx-auth-btn{width:100%;justify-content:center;margin-top:8px;padding:13px;font-size:12.5px}
+.nx-auth-btn[disabled]{opacity:.55;cursor:wait}
+.nx-auth-links{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.nx-link{background:none;border:0;color:var(--purple);font-size:11.5px;cursor:pointer;padding:2px}
+.nx-link:hover{text-decoration:underline}
+.nx-setup-steps{font-size:11.5px;color:var(--muted);line-height:1.8;margin:0 0 6px;padding-left:18px}
+.nx-setup-steps code{background:var(--surface3);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:10.5px;color:var(--txt)}
+#nx-account-panel{margin-bottom:14px}
+#nx-account-panel .nx-acct-mail{font-size:12px;color:var(--muted)}
+.nx-acct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:12px}
+.nx-acct-grid .nx-field{margin:0}
+#nx-sync-status{font-size:10.5px;color:var(--muted)}
