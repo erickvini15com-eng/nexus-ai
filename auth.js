@@ -215,7 +215,9 @@
       '<div class="nx-msg" role="alert"></div>' +
       '<button class="btn primary" id="nx-change-pw">Trocar senha</button> ' +
       '<button class="btn" id="nx-sync-now">Sincronizar agora</button> ' +
-      '<button class="btn" id="nx-logout">Sair da conta</button>';
+      '<button class="btn" id="nx-logout">Sair da conta</button>' +
+      '<p class="nx-acct-mail">Não lembra a senha atual? Toque abaixo e enviamos um link para o seu e-mail. Por esse link você cria uma senha nova sem precisar da antiga.</p>' +
+      '<button class="btn" id="nx-pw-email">Trocar senha pelo e-mail</button>';
     var list = document.getElementById('settingsList');
     settings.insertBefore(panel, list || settings.children[2] || null);
     wireEyes(panel);
@@ -223,6 +225,16 @@
       sb.auth.signOut().then(function () { user = null; screenLogin(''); });
     };
     panel.querySelector('#nx-sync-now').onclick = function () { pushCloud(true); };
+    panel.querySelector('#nx-pw-email').onclick = function () {
+      if (!user) return panelMsg(panel, 'err', 'Você precisa estar logado para trocar a senha.');
+      var btn = panel.querySelector('#nx-pw-email');
+      busy(btn, true, 'Enviando…');
+      sb.auth.resetPasswordForEmail(user.email, { redirectTo: redirectUrl() }).then(function (r) {
+        busy(btn, false, 'Trocar senha pelo e-mail');
+        if (r.error) return panelMsg(panel, 'err', 'Não foi possível enviar agora. Aguarde alguns minutos e tente de novo.');
+        panelMsg(panel, 'ok', 'Enviamos o link para ' + user.email + '. Abra o e-mail “Redefinir sua senha do NEXUS AI”, clique em “Criar senha nova” e defina a nova senha. Não precisa da senha antiga.');
+      }).catch(function () { busy(btn, false, 'Trocar senha pelo e-mail'); panelMsg(panel, 'err', 'Não foi possível conectar. Tente de novo.'); });
+    };
     panel.querySelector('#nx-change-pw').onclick = function () { doChangePassword(panel); };
     // Botão de sair visível na barra lateral, junto do usuário logado.
     var side = document.querySelector('.sidebar .user');
