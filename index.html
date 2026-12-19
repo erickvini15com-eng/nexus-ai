@@ -834,7 +834,7 @@ resumo_executivo_calculado:ex?{objetivo:ex.obj,base:ex.base,resumo:ex.sum,compar
 indicadores_estoque_calculados:safe(()=>stockText('estoque','estoque')),
 analise_calculada_pelo_nexus_para_esta_pergunta:calc.slice(0,6000)}}
 async function ask(q){q=typeof q==='string'?q:$('chatInput').value.trim();if(!q)return;const box=$('messages');box.insertAdjacentHTML('beforeend',`<div class="bubble me"><small>VOCÊ</small>${esc(q)}</div>`);$('chatInput').value='';AXCHAT=true;AXQ=q;let a,src='CALCULADO A PARTIR DOS SEUS DADOS'+(AXMODE=='full'?' · DETALHADO':'');
- try{if((LLM.key||LLM.prov==='compat')){const d=AXD[LLM.prov||'anthropic']||AXD.anthropic;try{a=await llm('DADOS E CÁLCULOS VERIFICADOS (JSON):\n'+JSON.stringify(aggSummary())+'\n\nPERGUNTA DO USUÁRIO: '+q,AXSYS+(AXMODE=='full'?' Estruture a resposta em 15 etapas numeradas: 1 resposta direta, 2 período, 3 dados usados, 4 cálculos, 5 comparação, 6 causas, 7 fatores, 8 anomalias, 9 riscos, 10 projeção, 11 cenários, 12 plano de ação, 13 metas, 14 indicadores, 15 conclusão.':' Seja resumido.'),AXH2.slice(-8));if(!String(a).trim())throw Error('resposta vazia');src='GERADO POR '+d.nm.toUpperCase()+' ('+(LLM.model||d.model||'modelo')+')'+(LLM.web&&d.web?' · COM PESQUISA NA INTERNET':'')+' · NÚMEROS CALCULADOS PELO NEXUS';AXH2.push({role:'user',content:q},{role:'assistant',content:a})}catch(e){a='Não consegui usar o modelo conectado ('+e.message+'). Resposta local:\n'+answer(q)}}else a=answer(q)}finally{AXCHAT=false}
+ try{if(LLM.on&&(LLM.key||LLM.prov==='compat')){const d=AXD[LLM.prov||'anthropic']||AXD.anthropic;try{a=await llm('DADOS E CÁLCULOS VERIFICADOS (JSON):\n'+JSON.stringify(aggSummary())+'\n\nPERGUNTA DO USUÁRIO: '+q,AXSYS+(AXMODE=='full'?' Estruture a resposta em 15 etapas numeradas: 1 resposta direta, 2 período, 3 dados usados, 4 cálculos, 5 comparação, 6 causas, 7 fatores, 8 anomalias, 9 riscos, 10 projeção, 11 cenários, 12 plano de ação, 13 metas, 14 indicadores, 15 conclusão.':' Seja resumido.'),AXH2.slice(-8));if(!String(a).trim())throw Error('resposta vazia');src='GERADO POR '+d.nm.toUpperCase()+' ('+(LLM.model||d.model||'modelo')+')'+(LLM.web&&d.web?' · COM PESQUISA NA INTERNET':'')+' · NÚMEROS CALCULADOS PELO NEXUS';AXH2.push({role:'user',content:q},{role:'assistant',content:a})}catch(e){a='Não consegui usar o modelo conectado ('+e.message+'). Resposta local:\n'+answer(q)}}else a=answer(q)}finally{AXCHAT=false}
  box.insertAdjacentHTML('beforeend',`<div class="bubble"><small>NEXUS AI · ${esc(src)}</small>${esc(a)}</div>`);box.scrollTop=box.scrollHeight}
 /* opções da Análise de Sensibilidade Temporal */
 const AXEX=new Set();
@@ -1218,6 +1218,17 @@ function doDownload(){
   if(LLM.prov==='gemini'&&LLM.model!=='gemini-2.0-flash-lite'){const old=LLM.model;LLM.model='gemini-2.0-flash-lite';
    try{const r=await _llm(msg,sys,hist);saveLLM&&saveLLM();return r}catch(e3){LLM.model=old;throw e3}}
   throw e2}}};})();
+
+/* API fica sempre ativa até a pessoa desativar/desconectar */
+(function(){
+ if(LLM.key&&LLM.on!==false){LLM.on=true;const c=$('llmOn');if(c)c.checked=true;try{localStorage.setItem('nx_llm',JSON.stringify(LLM))}catch(e){}}
+ const t=$('llmTest');
+ if(t&&!$('llmOff')){t.insertAdjacentHTML('afterend',' <button class="btn" id="llmOff">Desconectar</button>');
+  $('llmOff').onclick=()=>{LLM={on:false,key:'',web:false,prov:$('llmProv').value,model:'',base:''};
+   $('llmOn').checked=false;$('llmKey').value='';$('llmModel').value='';
+   try{localStorage.setItem('nx_llm',JSON.stringify(LLM))}catch(e){}
+   setMsg('llmMsg','Desconectado. A chave foi apagada deste navegador.',true)}}
+})();
 
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
