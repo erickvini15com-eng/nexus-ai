@@ -123,7 +123,7 @@ body.light .dl-opt{background:#fff}
 
  <section class="page active" id="page-overview"><div class="nodata glass panel"><h3 class="panel-title">Este projeto ainda não tem dados</h3><p class="panel-sub" style="margin:8px 0 16px">Envie uma planilha no Data Center ou faça lançamentos. Se ainda não tem projeto, crie um em Projetos.</p><button class="btn primary" onclick="navigate('import')">⇧ Subir planilha</button> <button class="btn" onclick="navigate('launch')">✎ Fazer lançamentos</button> <button class="btn" onclick="navigate('projects')">◫ Projetos</button></div>
   <div class="hero"><div><div class="eyebrow">INTELLIGENCE OVERVIEW　/　2026</div><h1>Seus dados. <span style="color:#a99cff">Novas perspectivas.</span></h1><p>Uma visão viva da operação — explore os períodos e veja os indicadores reagirem.</p></div><div class="hero-actions"><button class="btn" id="resetData">↺ Restaurar exemplo</button><button class="btn primary" id="goImport">⇧ Adicionar dados</button></div></div>
-  <div class="glass panel projbar" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding:14px 18px"><b style="font-size:12px">Projeto que você está vendo:</b><select class="mini-select" id="ovProjSel" style="min-width:220px;font-size:12px;padding:9px"></select><span class="panel-sub" id="ovProjName"></span></div>
+  <div class="glass panel projbar" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding:14px 18px"><b id="ovProjTitle" style="font-size:16px"></b><span class="panel-sub">Trocar de projeto:</span><select class="mini-select" id="ovProjSel" style="min-width:220px;font-size:12px;padding:9px"></select><span class="panel-sub" id="ovProjName"></span></div>
   <div class="periodbar"><span class="period-label">PERÍODO EM FOCO</span><div id="monthButtons" style="display:flex;gap:7px;flex-wrap:wrap"></div><select class="mini-select" id="compareSelect"><option value="all">Visão acumulada</option><option value="selected">Mês selecionado</option></select></div>
   <div class="grid metrics" id="ovMetrics">
    <div class="glass metric"><div class="metric-top">Consumo no período <span class="metric-icon">◈</span></div><div class="metric-value" id="mConsumption">180 <em>un.</em></div><div class="metric-bottom"><span class="trend" id="mConsumptionTrend">↑ 20%</span><span>vs. período anterior</span></div></div>
@@ -960,7 +960,7 @@ function doDownload(){
 (function(){
  function fillProj(){const sel=$('ovProjSel');if(!sel||!window.DB)return;const cur=DB.cur;
   sel.innerHTML=(DB.projects||[]).map(p=>'<option value="'+p.id+'"'+(p.id==cur?' selected':'')+'>'+esc(p.name)+'</option>').join('')||'<option>Sem projeto</option>';
-  const p=(DB.projects||[]).find(x=>x.id==cur);const nm=$('ovProjName');if(nm)nm.textContent=p?('Você está vendo: '+p.name):'';}
+  const p=(DB.projects||[]).find(x=>x.id==cur);const nm=$('ovProjName');if(nm)nm.textContent='';const t=$('ovProjTitle');if(t)t.textContent=p?p.name:'Sem projeto';}
  const sel=$('ovProjSel');if(sel)sel.onchange=()=>{openProj(sel.value,false);fillProj();toast('Projeto aberto: '+sel.options[sel.selectedIndex].text)};
  const _ra=renderAll;renderAll=function(){_ra();fillProj()};fillProj();
  const box=$('messages');
