@@ -1210,6 +1210,15 @@ function doDownload(){
  render();
 })();
 
+/* se o modelo estiver lotado, tenta de novo e troca de modelo sozinho */
+(function(){const _llm=llm;llm=async function(msg,sys,hist){try{return await _llm(msg,sys,hist)}catch(e){
+ if(!/503|high demand|overload|unavailable|429/i.test(e.message||''))throw e;
+ await new Promise(r=>setTimeout(r,2500));
+ try{return await _llm(msg,sys,hist)}catch(e2){
+  if(LLM.prov==='gemini'&&LLM.model!=='gemini-2.0-flash-lite'){const old=LLM.model;LLM.model='gemini-2.0-flash-lite';
+   try{const r=await _llm(msg,sys,hist);saveLLM&&saveLLM();return r}catch(e3){LLM.model=old;throw e3}}
+  throw e2}}};})();
+
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
