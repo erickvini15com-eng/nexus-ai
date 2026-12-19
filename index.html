@@ -1230,6 +1230,38 @@ function doDownload(){
    setMsg('llmMsg','Desconectado. A chave foi apagada deste navegador.',true)}}
 })();
 
+/* Analytics: seletor de projeto + métricas extras */
+(function(){
+ const page=$('page-analytics');if(!page)return;
+ const head=page.querySelector('h2');
+ const bar=document.createElement('div');bar.className='glass panel';
+ bar.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0;padding:14px 18px';
+ bar.innerHTML='<b id="anProjTitle" style="font-size:16px"></b><span class="panel-sub">Trocar de projeto:</span><select class="mini-select" id="anProjSel" style="min-width:220px;font-size:12px;padding:9px"></select>';
+ head.after(bar);
+ const extra=document.createElement('div');extra.className='glass panel';extra.style.marginTop='14px';
+ extra.innerHTML='<h3 class="panel-title">Mais métricas deste projeto</h3><div id="anExtra" style="font-size:11px;color:var(--muted);line-height:1.9"></div>';
+ page.querySelector('.subpage').appendChild(extra);
+ function fill(){const sel=$('anProjSel');if(!sel||typeof DB==='undefined')return;
+  sel.innerHTML=(DB.projects||[]).map(p=>'<option value="'+p.id+'"'+(p.id==DB.cur?' selected':'')+'>'+esc(p.name)+'</option>').join('');
+  const p=(DB.projects||[]).find(x=>x.id==DB.cur);$('anProjTitle').textContent=p?p.name:'Sem projeto'}
+ $('anProjSel').onchange=e=>{openProj(e.target.value,false);fill();renderAnalytics();toast('Projeto aberto: '+e.target.options[e.target.selectedIndex].text)};
+ function metrics(){const el=$('anExtra');if(!el)return;const V=rows.map(r=>r.value);
+  if(!V.length){el.textContent='Este projeto ainda não tem dados para calcular.';return}
+  const srt=[...V].sort((a,b)=>a-b),med=V.length%2?srt[(V.length-1)/2]:(srt[V.length/2-1]+srt[V.length/2])/2;
+  const avg=V.reduce((a,b)=>a+b,0)/V.length,sd=Math.sqrt(V.reduce((a,v)=>a+(v-avg)**2,0)/V.length);
+  const bi=V.indexOf(Math.max(...V)),wi=V.indexOf(Math.min(...V));
+  const vars=V.slice(1).map((v,i)=>V[i]?(v/V[i]-1)*100:0),vm=vars.length?vars.reduce((a,b)=>a+b,0)/vars.length:0;
+  const cv=avg?sd/avg*100:0;
+  el.innerHTML='• <b>Mediana:</b> '+fmt(med)+' (o valor do meio, sem distorção de picos)<br>'
+   +'• <b>Amplitude:</b> '+fmt(Math.max(...V)-Math.min(...V))+' (diferença entre o maior e o menor)<br>'
+   +'• <b>Melhor período:</b> '+esc(rows[bi].month)+' com '+fmt(V[bi])+' · <b>Menor:</b> '+esc(rows[wi].month)+' com '+fmt(V[wi])+'<br>'
+   +'• <b>Variação média por período:</b> '+pct(vm)+'<br>'
+   +'• <b>Consistência:</b> coeficiente de variação de '+fmt(cv)+'% — '+(cv<15?'bem estável':cv<30?'variação moderada':'variação alta, vale investigar os picos')+'<br>'
+   +'• <b>Total acumulado:</b> '+fmt(V.reduce((a,b)=>a+b,0))+' em '+V.length+' período(s)'}
+ const _an=renderAnalytics;renderAnalytics=function(){_an();fill();metrics()};
+ fill();metrics();
+})();
+
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
