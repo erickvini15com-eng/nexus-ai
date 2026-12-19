@@ -1,4 +1,4 @@
-# NEXUS Intelligence Premium
+# NEXUS AI
 
 Aplicativo de análise de dados e apresentações executivas (estoque e
 operações de telecom), com contas de usuário, relatórios privados por

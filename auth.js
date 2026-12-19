@@ -1,5 +1,5 @@
 /* ============================================================
-   NEXUS Intelligence Premium — contas de usuário (Supabase Auth)
+   NEXUS AI — contas de usuário (Supabase Auth)
    Login/cadastro por e-mail + senha, recuperação de senha,
    troca de senha e sincronização dos dados por usuário.
 
