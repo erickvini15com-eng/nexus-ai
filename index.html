@@ -250,7 +250,7 @@ pre{white-space:pre-wrap;font:inherit;line-height:1.65}h3{margin:0 0 10px}
 .lead{font-size:34px;line-height:1.5;margin:0}.note{font-size:22px;color:var(--pm);margin:14px 0 0}ul.b{margin:0;padding-left:30px}ul.b li{font-size:30px;line-height:1.4;margin:10px 0}.tg{font-size:20px;color:var(--acc);margin:0 0 12px;font-weight:700;letter-spacing:.06em}
 table.tt{width:100%;border-collapse:collapse}table.tt th{font-size:20px;color:var(--pm);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:10px 12px;border-bottom:2px solid var(--pl);cursor:default}table.tt td{font-size:25px;padding:13px 12px;border-bottom:1px solid var(--pl);vertical-align:top}
 .dn1 ul.b li{font-size:25px;margin:6px 0}.dn1 table.tt td{font-size:21px;padding:9px 10px}table.tt tr:nth-child(even) td{background:color-mix(in srgb,var(--pc) 55%,transparent)}.dn1 table.tt th{font-size:17px}.dn1 .lead{font-size:28px}.dn1 .kk b{font-size:40px}.dn1 .bk{padding:22px 28px}.dn1 .cn{font-size:23px;padding:14px 24px}
-#sch svg{max-height:520px}.cvr{justify-content:center}.cvr .big{font-size:150px;font-weight:800;line-height:1.05;letter-spacing:-.03em}.cvr p{font-size:34px;color:var(--pm)}.cvr small{font-size:26px;letter-spacing:.3em;color:var(--acc);font-weight:700}.cn{background:var(--acc);color:#fff;border-radius:var(--rad);padding:20px 30px;font-size:27px;line-height:1.4}
+#sch svg{max-height:660px;width:100%}.cvr{justify-content:center}.cvr .big{font-size:150px;font-weight:800;line-height:1.05;letter-spacing:-.03em}.cvr p{font-size:34px;color:var(--pm)}.cvr small{font-size:26px;letter-spacing:.3em;color:var(--acc);font-weight:700}.cn{background:var(--acc);color:#fff;border-radius:var(--rad);padding:20px 30px;font-size:27px;line-height:1.4}
 .sc{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.sc div{border:1px solid var(--pl);border-radius:var(--rad);padding:20px 24px}.sc small{font-size:20px;color:var(--pm);display:block}.sc b{font-size:38px;display:block;margin-top:8px}.sc em{font-style:normal;font-size:19px;color:var(--pm)}
 .ctl{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;background:#05070d}.ctl button{color:#eef2ff;background:#131d33;border-color:#27324d}.dotp{width:10px;height:10px;border-radius:9px;padding:0;background:#27324d;border:0}.dotp.on{background:var(--acc);width:26px}
 @media print{header,.tabs,.chips,#pres,#ask,.act{display:none!important}}
@@ -310,7 +310,9 @@ function render(){const R=D.rows,v=vs(),g=v[0]?(v.at(-1)/v[0]-1)*100:null;$('#tt
 function slides(n){const E=D.exec||{},v=vs(),R=D.rows,T=sum(v),mxv=Math.max(...v),bi=v.indexOf(mxv),g=v[0]?(v.at(-1)/v[0]-1)*100:null,HN={i:'Imediata',c:'Curto prazo',m:'Médio prazo',l:'Longo prazo'};
  const bl=(t,c)=>`<section class="bk"><h3>${t}</h3>${c}</section>`,ul=a=>`<ul class="b">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`,tb=(h,r)=>`<table class="tt"><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`,G=(c,...a)=>`<div class="gr ${c}">${a.join('')}</div>`;
  const has=k=>E[k]&&E[k].length,B={
-  cover:()=>`<small>RELATÓRIO EXECUTIVO</small><div class="big">${esc(D.name)}</div><p>${esc(R[0].l)} a ${esc(R.at(-1).l)} · ${esc(D.date)}</p>`,
+  cover:()=>`<small>APRESENTAÇÃO PARA REUNIÃO</small><div class="big">${esc(D.name)}</div><p>${esc(R[0].l)} a ${esc(R.at(-1).l)} · ${esc(D.date)}</p><p style="font-size:26px">O que mudou, por que mudou e o que vamos decidir.</p>`,
+  big3:()=>{const F=fcast(),last=v.at(-1),prev=v.at(-2),gv=prev?(last/prev-1)*100:null,tg=D.analista&&D.analista.teto&&D.analista.teto.geral;const cards=[['Total do período',fv(T)],['Último período · '+esc(R.at(-1).l),fv(last)+(gv==null?'':' ('+sg(gv)+')')],tg?['Teto geral',fv(tg)+(T>tg?' · ultrapassou':' · dentro')]:['Previsão do próximo',fv(F[0].v)]];return G('c3',...cards.map(([a,b])=>`<div class="kk" style="text-align:center;padding:44px 30px"><small>${a}</small><b style="font-size:72px">${b}</b></div>`))},
+  decision:()=>{const ds=(D.analista&&D.analista.decisoes&&D.analista.decisoes.length)?D.analista.decisoes:(E.actions||[]).slice(0,4).map(a=>({acao:a.ac,prazo:HN[a.h]||'',responsavel:a.rs}));return bl('Decisões e próximos passos',ds.length?tb(['O que fazer','Até quando','Responsável'],ds.map(d=>[esc(d.acao),`<b>${esc(d.prazo||'definir na reunião')}</b>`,esc(d.responsavel||'definir na reunião')])):'<p class="lead">Definir as decisões nesta reunião.</p>')},
   obj:()=>bl('Objetivo',`<p class="lead">${esc(E.obj||'')}</p>`),base:()=>bl('Base de dados',ul(E.base||[])),
   sum:()=>bl('Resumo executivo',ul(E.sum||[])),
   kpi:()=>G('c4',...[['Total acumulado',fv(T)],['Melhor período',esc(R[bi].l)+' · '+fv(mxv)],['Média por período',fv(T/v.length)],['Variação acumulada',g==null?'n/d':sg(g)]].map(([a,b])=>`<div class="kk"><small>${a}</small><b>${b}</b></div>`)),
@@ -327,9 +329,9 @@ function slides(n){const E=D.exec||{},v=vs(),R=D.rows,T=sum(v),mxv=Math.max(...v
  const hasC=has('cause'),hasP=has('proj'),L=[];
  if(n==1)L.push(['Resumo executivo',esc(D.name),B.kpi()+G('c2',B.sum(),B.evo()),1]);
  else if(n==2){L.push(['Resumo executivo',esc(D.name),B.kpi()+G('c2',B.sum(),B.evo()),1]);L.push(['Leitura e próximos passos','Riscos, projeção e plano',G('c2',B.risk(3),hasP?B.proj():B.prob())+B.plan(4),1])}
- else if(n==3){L.push(['Resumo executivo',esc(D.name),B.kpi()+G('c2',B.sum(),B.evo()),1]);L.push(['Diagnóstico','Comparação e causas',G('c2',B.cmp(),hasC?B.cause():B.prob())+B.read(),1]);L.push(['Decisão','Riscos, projeção e plano',G('c2',B.risk(2),hasP?B.proj():B.exp())+B.plan(3)+B.cn(),1])}
- else if(n==5){L.push(['','',B.cover()+G('c2',B.obj(),B.base()),'cvr']);L.push(['Resumo executivo','Indicadores e evolução',B.kpi()+G('c2',B.sum(),B.evo()),1]);L.push(['Diagnóstico','Comparação e causas',G('c2',B.cmp(),hasC?B.cause():B.prob())+B.read(),1]);L.push(['Riscos e projeções','O que pode acontecer',G('c2',B.risk(4),hasP?B.proj():B.exp())+(hasP?B.scen():''),1]);L.push(['Decisão','Plano de ação e metas',G('c2',B.plan(5),B.goal())+B.cn(),1])}
- else{L.push(['','',B.cover(),'cvr']);L.push(['Contexto','Objetivo da apresentação',G('c2',B.obj(),B.base())]);L.push(['Resumo','Resumo executivo',B.sum()]);L.push(['Indicadores','Indicadores principais',B.kpi()+B.read()]);L.push(['Resultados','Evolução dos resultados',B.evo()]);L.push(['Comparação','Comparação entre períodos',B.cmp()]);L.push(['Diagnóstico','Análise das causas',B.cause()]);L.push(['Diagnóstico','Problemas identificados',B.prob()]);L.push(['Riscos','Riscos e oportunidades',B.risk(5,1)]);L.push(['Projeção','Projeções futuras',B.proj()]);L.push(['Projeção','Cenários possíveis',B.scen()]);L.push(['Ação','Plano de ação',B.plan(7)]);L.push(['Acompanhamento','Metas e indicadores',B.goal()]);L.push(['Resultados esperados','O que esperar',B.exp()]);L.push(['Conclusão','Conclusão executiva',B.conc()])}
+ else if(n==3){L.push(['Resumo executivo','Os 3 números que importam',B.big3()+B.evo(),1]);L.push(['Diagnóstico','Comparação e causas',G('c2',B.cmp(),hasC?B.cause():B.prob())+B.read(),1]);L.push(['Decisão','Decisões e próximos passos',B.decision()+B.cn(),1])}
+ else if(n==5){L.push(['','',B.cover()+G('c2',B.obj(),B.base()),'cvr']);L.push(['Resumo executivo','Os 3 números que importam',B.big3()+B.evo(),1]);L.push(['Diagnóstico','Comparação e causas',G('c2',B.cmp(),hasC?B.cause():B.prob())+B.read(),1]);L.push(['Riscos e projeções','O que pode acontecer',G('c2',B.risk(4),hasP?B.proj():B.exp())+(hasP?B.scen():''),1]);L.push(['Decisão','Decisões e próximos passos',B.decision()+B.cn(),1])}
+ else{L.push(['','',B.cover(),'cvr']);L.push(['Contexto','Objetivo da apresentação',G('c2',B.obj(),B.base())]);L.push(['Resumo','Resumo executivo',B.sum()]);L.push(['Indicadores','Os 3 números que importam',B.big3()+B.read()]);L.push(['Resultados','Evolução dos resultados',B.evo()]);L.push(['Comparação','Comparação entre períodos',B.cmp()]);L.push(['Diagnóstico','Análise das causas',B.cause()]);L.push(['Diagnóstico','Problemas identificados',B.prob()]);L.push(['Riscos','Riscos e oportunidades',B.risk(5,1)]);L.push(['Projeção','Projeções futuras',B.proj()]);L.push(['Projeção','Cenários possíveis',B.scen()]);L.push(['Ação','Plano de ação',B.plan(7)]);L.push(['Acompanhamento','Metas e indicadores',B.goal()]);L.push(['Resultados esperados','O que esperar',B.exp()]);L.push(['Conclusão','Decisões e próximos passos',B.decision()+B.cn()])}
  return L.map((x,i)=>x[3]==='cvr'?`<div class="fr cvr">${x[2]}<div class="ft" style="position:absolute;left:92px;right:92px;bottom:34px"><span>NEXUS AI</span><span>${i+1} / ${L.length}</span></div></div>`:`<div class="fr"><div class="hd"><small>${esc(x[0])}</small><h2>${x[1]}</h2></div><div class="bd${x[3]===1?' dn1':''}">${x[2]}</div><div class="ft"><span>NEXUS AI · ${esc(D.name)}</span><span>${i+1} / ${L.length}</span></div></div>`)}
 function fit(){const v=$('#vp'),k=Math.min(v.clientWidth/1920,v.clientHeight/1080)||1;$('#stage').style.transform=`scale(${k})`}
 function slide(){const S=slides(st.ns);st.sl=Math.max(0,Math.min(S.length-1,st.sl));$('#sl').innerHTML=S[st.sl];$('#dots').innerHTML=S.map((_,i)=>`<button class="dotp${i==st.sl?' on':''}" data-sl="${i}" aria-label="Slide ${i+1}"></button>`).join(' ');const x=$('#sch');if(x)chart(x);fit()}
@@ -1507,6 +1509,188 @@ function doDownload(){
   c.fillStyle=mut;c.fillText('Velas: abertura = período anterior · fechamento = período',pad.l,12);
  };
  if($('page-overview').classList.contains('active'))renderDashboard();
+})();
+
+/* Analista de dados: alertas, teto/limite, previsão e resumo executivo */
+(function(){
+ const ov=$('page-overview');if(!ov)return;
+ const T=window.__nxTec||{};
+ function getTeto(){const p=typeof PJ==='function'?PJ():null;const t=(p&&p.teto)||DB.teto||{};return{geral:+t.geral>0?+t.geral:null,porItem:+t.porItem>0?+t.porItem:null}}
+ function setTeto(t){const p=typeof PJ==='function'?PJ():null;if(p)p.teto=t;else DB.teto=t;persist()}
+ function dimInfo(){
+  const mode=T.detectMode?T.detectMode():'mes';
+  if(mode==='mes'){
+   const G=(rows||[]).map(r=>({k:r.month,n:1,q:r.value,v:r.value}));
+   const total=G.reduce((a,o)=>a+o.v,0);
+   G.forEach(o=>{o.pct=total?o.v/total*100:0;o.media=o.v});
+   return{mode,G,total,noun:'período',Noun:'Período',money:false};
+  }
+  const isTec=mode==='tec',isDim=mode==='dim',dimNome=T.dimNome?T.dimNome():'';
+  const r=T.statsBy(isDim?(e=>e.dim&&e.dim.nome===dimNome?e.dim.valor:''):isTec?'resp':'prod');
+  return{mode,G:r.G,total:r.total,noun:isDim?dimNome.toLowerCase():isTec?'técnico':'produto',Noun:isDim?dimNome:isTec?'Técnico':'Produto',money:true};
+ }
+ const mf=(info,v)=>info.money?brl(v):fmt(v)+' un.';
+ function monthlySpend(){
+  const m=new Map();
+  (DB.entries||[]).forEach(e=>{const k=String(e.data||'').slice(0,7);if(/^\d{4}-\d{2}$/.test(k))m.set(k,(m.get(k)||0)+tot(e))});
+  return[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>({k,v}));
+ }
+ function previsao(){
+  const ms=monthlySpend();
+  if(ms.length>=2){
+   const vals=ms.map(o=>o.v),step=average(vals.slice(1).map((v,i)=>v-vals[i]));
+   const next=Math.max(0,vals[vals.length-1]+step);
+   const ritmo=average(vals.slice(-3));
+   return{money:true,next,step,ritmo,base:vals[vals.length-1],n:ms.length,
+    txt:'Pelo ritmo atual, o próximo mês deve fechar em torno de '+brl(next)+' (último mês: '+brl(vals[vals.length-1])+'; média dos últimos '+Math.min(3,vals.length)+' meses: '+brl(ritmo)+'). É estimativa pelo ritmo, não garantia.'};
+  }
+  const V=(rows||[]).map(r=>r.value);
+  if(V.length>=2){
+   const next=forecast(1)[0],step=trendStep(),ritmo=average(V.slice(-3));
+   return{money:false,next,step,ritmo,base:V[V.length-1],n:V.length,
+    txt:'Pelo ritmo atual, o próximo período deve fechar em torno de '+fmt(next)+' un. (último período: '+fmt(V[V.length-1])+' un.; média dos últimos '+Math.min(3,V.length)+' períodos: '+fmt(ritmo)+' un.). É estimativa pelo ritmo, não garantia.'};
+  }
+  return null;
+ }
+ function alertas(info){
+  info=info||dimInfo();const{G,total}=info,teto=getTeto(),out=[];
+  if(G.length>=3){
+   const avg=total/G.length;
+   G.forEach(o=>{if(avg>0&&o.v>avg*1.5)out.push({nivel:'alto',txt:o.k+' está '+fmt((o.v/avg-1)*100)+'% acima da média dos '+info.noun+'s ('+mf(info,o.v)+' contra média de '+mf(info,avg)+'). Vale conferir o motivo.'})});
+  }
+  if(G.length>=2&&total>0&&G[0].pct>50)out.push({nivel:'medio',txt:G[0].k+' concentra '+fmt(G[0].pct)+'% do total ('+mf(info,G[0].v)+'). Concentração alta pede justificativa operacional.'});
+  const V=(rows||[]).map(r=>r.value);
+  if(V.length>=3){
+   const avg=average(V),last=V[V.length-1],prev=V[V.length-2];
+   if(avg>0&&last>avg*1.3)out.push({nivel:'medio',txt:'O último período ('+rows[rows.length-1].month+', '+fmt(last)+' un.) ficou '+fmt((last/avg-1)*100)+'% acima da média do histórico ('+fmt(avg)+' un.).'});
+   if(prev>0&&Math.abs(last/prev-1)>0.3)out.push({nivel:'medio',txt:'Variação forte no último período: '+pct((last/prev-1)*100)+' em relação a '+rows[rows.length-2].month+'.'});
+  }
+  if(teto.porItem)G.forEach(o=>{if(o.v>teto.porItem)out.push({nivel:'alto',txt:o.k+' ultrapassou o teto por '+info.noun+': '+mf(info,o.v)+' contra teto de '+mf(info,teto.porItem)+' (passou '+mf(info,o.v-teto.porItem)+').'})});
+  if(teto.geral&&total>teto.geral)out.push({nivel:'alto',txt:'O total ('+mf(info,total)+') ultrapassou o teto geral de '+mf(info,teto.geral)+' (passou '+mf(info,total-teto.geral)+').'});
+  const pv=previsao();
+  if(pv&&teto.geral&&pv.money===info.money&&pv.next>teto.geral)out.push({nivel:'medio',txt:'No ritmo atual, a previsão do próximo período ('+mf(info,pv.next)+') já nasce acima do teto geral de '+mf(info,teto.geral)+'.'});
+  return out;
+ }
+ function maiorVariacaoItem(info){
+  /* quem mais puxou a mudança entre os dois últimos meses com lançamentos */
+  const ms=monthlySpend();if(ms.length<2||info.mode==='mes')return null;
+  const kPrev=ms[ms.length-2].k,kLast=ms[ms.length-1].k;
+  const keyOf=info.mode==='dim'?(e=>e.dim&&e.dim.nome===(T.dimNome?T.dimNome():'')?String(e.dim.valor||'').trim():'')
+    :info.mode==='tec'?(e=>String(e.resp||'').trim()):(e=>String(e.prod||'').trim());
+  const m=new Map();
+  (DB.entries||[]).forEach(e=>{const mk=String(e.data||'').slice(0,7);if(mk!==kPrev&&mk!==kLast)return;
+   const k=keyOf(e);if(!k)return;const o=m.get(k)||{k,prev:0,last:0};if(mk===kLast)o.last+=tot(e);else o.prev+=tot(e);m.set(k,o)});
+  const arr=[...m.values()].map(o=>({...o,d:o.last-o.prev})).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
+  return arr.length&&arr[0].d!==0?arr[0]:null;
+ }
+ function resumo(info){
+  info=info||dimInfo();const{G,total}=info,teto=getTeto(),pv=previsao(),al=alertas(info);
+  const V=(rows||[]).map(r=>r.value);
+  let mudou='Sem dados suficientes para resumir ainda.';
+  if(V.length>=2){const last=V[V.length-1],prev=V[V.length-2];
+   mudou='O último período ('+rows[rows.length-1].month+') fechou em '+fmt(last)+' un., '+pct(prev?(last/prev-1)*100:0)+' em relação a '+rows[rows.length-2].month+' ('+fmt(prev)+' un.).'}
+  else if(G.length)mudou='Total de '+mf(info,total)+' distribuído entre '+G.length+' '+info.noun+'(s).';
+  if(G.length&&info.mode!=='mes')mudou+=' Quem mais movimentou foi '+G[0].k+', com '+mf(info,G[0].v)+' ('+fmt(G[0].pct)+'% do total).';
+  let porque='Não há detalhe suficiente nos dados para apontar a causa; qualquer explicação agora seria hipótese.';
+  const mv=maiorVariacaoItem(info);
+  if(mv)porque='A maior variação entre os dois últimos meses veio de '+mv.k+': '+(mv.d>0?'subiu ':'caiu ')+brl(Math.abs(mv.d))+' (de '+brl(mv.prev)+' para '+brl(mv.last)+'). É o primeiro lugar para investigar.';
+  else if(G.length>=2&&info.mode!=='mes')porque='A concentração está em '+G[0].k+' ('+fmt(G[0].pct)+'% do total), contra '+mf(info,G[G.length-1].v)+' de '+G[G.length-1].k+', o menor valor. A diferença entre maior e menor é de '+mf(info,G[0].v-G[G.length-1].v)+'.';
+  const acoes=[];
+  if(teto.porItem){const acima=G.filter(o=>o.v>teto.porItem);
+   if(acima.length)acoes.push('Cobrar justificativa e plano de redução de quem passou do teto: '+acima.map(o=>o.k).join(', ')+'.');
+   else acoes.push('Ninguém passou do teto por '+info.noun+'; manter o acompanhamento.');}
+  else acoes.push('Definir um teto por '+info.noun+' para o Nexus avisar quem ultrapassar o limite.');
+  if(al.some(a=>a.nivel==='alto'))acoes.push('Revisar os alertas acima antes de fechar o período.');
+  if(pv)acoes.push('Planejar o próximo período considerando a previsão de '+(pv.money?brl(pv.next):fmt(pv.next)+' un.')+' pelo ritmo atual.');
+  if(G.length&&info.mode!=='mes')acoes.push('Comparar a rotina de '+G[0].k+' com a de '+G[G.length-1].k+' para entender a diferença de gasto.');
+  return'O QUE MUDOU\n'+mudou+'\n\nPOR QUE MUDOU\n'+porque+'\n\nO QUE FAZER\n'+acoes.map(a=>'• '+a).join('\n');
+ }
+ /* ---- painel na Visão geral ---- */
+ const panel=document.createElement('div');panel.className='glass panel';panel.id='nxAnalistaPanel';panel.style.marginBottom='14px';
+ const dyn=$('ovDynBox'),bar=ov.querySelector('.periodbar');
+ if(dyn&&dyn.parentNode)dyn.after(panel);else if(bar)bar.after(panel);else ov.appendChild(panel);
+ function tetoLinhas(info){
+  const teto=getTeto();if(!teto.porItem&&!teto.geral)return'';
+  let h='';
+  if(teto.geral){const acima=info.total>teto.geral;
+   h+='<p class="panel-sub" style="margin-top:10px"><b style="color:'+(acima?'#ff728b':'#4ade80')+'">'+(acima?'Teto geral ultrapassado':'Dentro do teto geral')+'</b>: total de '+mf(info,info.total)+' contra teto de '+mf(info,teto.geral)+' — '+(acima?'passou '+mf(info,info.total-teto.geral):'faltam '+mf(info,teto.geral-info.total))+'.</p>'}
+  if(teto.porItem&&info.G.length){
+   h+='<div class="bar-list" style="margin-top:12px">'+info.G.map(o=>{
+    const acima=o.v>teto.porItem,cor=acima?'#ff728b':'#4ade80',w=Math.min(100,o.v/teto.porItem*100);
+    return'<div class="bar-item" style="grid-template-columns:110px 1fr 190px"><span>'+esc(o.k)+'</span>'
+     +'<div class="bar-track"><i style="width:'+w+'%;background:'+cor+'"></i></div>'
+     +'<b style="color:'+cor+'">'+mf(info,o.v)+' · '+(acima?'ultrapassou, passou '+mf(info,o.v-teto.porItem):'dentro, faltam '+mf(info,teto.porItem-o.v))+'</b></div>'}).join('')+'</div>'}
+  return h;
+ }
+ function renderAnalista(){
+  if(!panel.isConnected)return;
+  const info=dimInfo(),teto=getTeto(),al=alertas(info),pv=previsao();
+  const unid=info.money?'R$':'un.';
+  panel.innerHTML='<h3 class="panel-title">Analista de dados</h3>'
+   +'<p class="panel-sub">Alertas automáticos, teto de gasto, previsão pelo ritmo e resumo executivo, calculados dos dados deste projeto.</p>'
+   +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:12px 0">'
+   +'<div class="field" style="min-width:190px"><label for="nxTetoItem">Qual é o teto por '+esc(info.noun)+'? ('+unid+')</label>'
+   +'<input id="nxTetoItem" inputmode="decimal" placeholder="Ex.: '+(info.money?'1.500':'300')+'" value="'+(teto.porItem?String(teto.porItem).replace('.',','):'')+'"></div>'
+   +'<div class="field" style="min-width:190px"><label for="nxTetoGeral">Teto geral ('+unid+', opcional)</label>'
+   +'<input id="nxTetoGeral" inputmode="decimal" placeholder="Ex.: '+(info.money?'10.000':'2.000')+'" value="'+(teto.geral?String(teto.geral).replace('.',','):'')+'"></div>'
+   +'<button class="btn primary" id="nxTetoSave">Salvar teto</button>'
+   +(teto.porItem||teto.geral?'<button class="btn" id="nxTetoClear">Limpar teto</button>':'')
+   +'</div>'
+   +(!teto.porItem&&!teto.geral?'<p class="panel-sub">Defina o teto acima e o Nexus mostra quem ultrapassou ou não ultrapassou o limite, com quanto falta ou passou.</p>':'')
+   +tetoLinhas(info)
+   +'<h3 class="panel-title" style="margin-top:16px">Alertas</h3>'
+   +(al.length?al.map(a=>'<p class="panel-sub" style="margin-top:6px"><span class="tag" style="color:'+(a.nivel==='alto'?'#ff728b':'#ffbd78')+'">'+(a.nivel==='alto'?'ALERTA':'ATENÇÃO')+'</span> '+esc(a.txt)+'</p>').join('')
+     :'<p class="panel-sub" style="margin-top:6px">Nenhum alerta agora: nada fora do normal nos dados atuais.</p>')
+   +'<h3 class="panel-title" style="margin-top:16px">Previsão do próximo período</h3>'
+   +'<p class="panel-sub" style="margin-top:6px">'+esc(pv?pv.txt:'Dados insuficientes para prever: são necessários pelo menos 2 períodos.')+'</p>'
+   +'<h3 class="panel-title" style="margin-top:16px">Resumo executivo</h3>'
+   +'<pre style="white-space:pre-wrap;font-size:11px;line-height:1.8;color:var(--muted);margin-top:6px">'+esc(resumo(info))+'</pre>';
+  $('nxTetoSave').onclick=()=>{
+   const parseT=v=>{v=String(v||'').trim();if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v))v=v.replace(/\./g,'');return num(v)};
+   const pi=parseT($('nxTetoItem').value),pg=parseT($('nxTetoGeral').value);
+   setTeto({porItem:pi>0?pi:null,geral:pg>0?pg:null});
+   renderAnalista();renderTecTeto();toast('Teto salvo neste projeto.')};
+  const cl=$('nxTetoClear');if(cl)cl.onclick=()=>{setTeto({porItem:null,geral:null});renderAnalista();renderTecTeto();toast('Teto removido.')};
+ }
+ /* ---- teto também no painel Comparar técnicos ---- */
+ function renderTecTeto(){
+  const tp=$('nxTecPanel');if(!tp||!T.tecStats)return;
+  let box=$('nxTecTeto');
+  if(!box){box=document.createElement('div');box.id='nxTecTeto';tp.appendChild(box)}
+  const teto=getTeto(),{G}=T.tecStats();
+  if(!teto.porItem||!G.length){box.innerHTML='';return}
+  box.innerHTML='<p class="panel-sub" style="margin-top:12px"><b>Teto por técnico: '+brl(teto.porItem)+'</b></p>'
+   +G.map(o=>{const acima=o.v>teto.porItem;
+    return'<p class="panel-sub" style="margin-top:4px"><b style="color:'+(acima?'#ff728b':'#4ade80')+'">'+esc(o.k)+'</b>: '+brl(o.v)+' — '+(acima?'ultrapassou o limite, passou '+brl(o.v-teto.porItem):'não ultrapassou, faltam '+brl(teto.porItem-o.v))+'</p>'}).join('');
+ }
+ function decisoes(info){
+  info=info||dimInfo();const{G}=info,teto=getTeto(),al=alertas(info),out=[];
+  if(teto.porItem){const acima=G.filter(o=>o.v>teto.porItem);
+   if(acima.length)out.push({acao:'Justificar e reduzir quem passou do teto: '+acima.map(o=>o.k).join(', '),prazo:'antes do fechamento do período',responsavel:info.mode==='tec'?acima.map(o=>o.k).join(', '):'definir na reunião'});
+   else out.push({acao:'Manter todos abaixo do teto por '+info.noun+' de '+mf(info,teto.porItem),prazo:'acompanhar toda semana',responsavel:'definir na reunião'});}
+  else out.push({acao:'Definir o teto por '+info.noun+' para acompanhar quem ultrapassa o limite',prazo:'nesta reunião',responsavel:'definir na reunião'});
+  if(al.some(a=>a.nivel==='alto'))out.push({acao:'Revisar os alertas do Nexus e registrar a causa',prazo:'esta semana',responsavel:'definir na reunião'});
+  const pv=previsao();
+  if(pv)out.push({acao:'Planejar o próximo período pela previsão de '+(pv.money?brl(pv.next):fmt(pv.next)+' un.'),prazo:'antes do próximo período',responsavel:'definir na reunião'});
+  if(G.length&&info.mode!=='mes')out.push({acao:'Comparar a rotina de '+G[0].k+' (maior valor) com a de '+G[G.length-1].k+' (menor) e compartilhar o que funciona',prazo:'este mês',responsavel:'definir na reunião'});
+  return out.slice(0,4);
+ }
+ window.__nxAnalista={alertas:()=>alertas(),resumo:()=>resumo(),decisoes:()=>decisoes(),previsao,previsaoTexto:()=>{const p=previsao();return p?p.txt:''},getTeto,setTeto,render:renderAnalista,dimInfo};
+ /* resumo e alertas também no relatório baixado */
+ if(typeof dashData==='function'){
+  const _dd=dashData;
+  dashData=function(s,n){const d=_dd(s,n);try{
+   const info=dimInfo();
+   d.analista={resumo:resumo(info),alertas:alertas(info).map(a=>a.txt),previsao:window.__nxAnalista.previsaoTexto(),teto:getTeto(),decisoes:decisoes(info),dimensao:info.Noun};
+   d.analysis=(d.analysis?d.analysis+'\n\n':'')+'RESUMO EXECUTIVO (analista de dados)\n'+d.analista.resumo
+    +(d.analista.alertas.length?'\n\nALERTAS\n'+d.analista.alertas.map(a=>'• '+a).join('\n'):'')
+    +(d.analista.previsao?'\n\nPREVISÃO\n'+d.analista.previsao:'');
+  }catch(e){}return d};
+ }
+ const _rdA=renderDashboard;renderDashboard=function(){_rdA();renderAnalista();renderTecTeto()};
+ const _raA=renderAll;renderAll=function(){_raA();renderAnalista();renderTecTeto()};
+ const _reA=renderEntries;renderEntries=function(){_reA();renderAnalista();renderTecTeto()};
+ renderAnalista();renderTecTeto();
 })();
 
 </script>
