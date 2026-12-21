@@ -414,6 +414,10 @@ function period(v){if(v==null||v==='')return null;if(typeof v=='number'){if(v>20
  const w=(s.match(/^[a-z]+/)||[''])[0],i=w.length>=3?MN.findIndex(x=>norm(x).startsWith(w)):-1;if(i<0)return null;const y=s.match(/(\d{4})/);return y?PP(+y[1],i):{k:i,label:MN[i]}}
 function monthFromName(n){n=norm(n);const i=MN.findIndex(x=>n.includes(norm(x)));return i<0?null:MN[i]}
 function tableToRows(T,fname){T=T.filter(r=>r.some(c=>String(c==null?'':c).trim()!==''));if(T.length<2)throw Error('O arquivo precisa ter uma linha de cabeçalho e pelo menos uma linha de dados.');
+ /* planilhas de sistema costumam vir com título antes do cabeçalho: acha a linha de cabeçalho de verdade */
+ const HT=['tecnico','responsavel','funcionario','produto','material','item','descricao','quantidade','qtd','valor','preco','custo','total','data','mes','periodo','codigo','cidade','loja','cliente','fornecedor','categoria','estoque','unidade','nome'];
+ let hi=0,hs=-1;for(let i=0;i<Math.min(10,T.length-1);i++){const sc=T[i].map(norm).filter(h=>HT.some(x=>h==x||h.startsWith(x+' ')||h.startsWith(x))).length;if(sc>hs){hs=sc;hi=i}}
+ if(hi>0&&hs>=2)T=T.slice(hi);
  const hd=T[0].map(norm),body=T.slice(1),nc=Math.max(...T.map(r=>r.length)),col=i=>body.map(r=>r[i]),isNum=i=>col(i).filter(v=>v!==''&&v!=null&&!isNaN(num(v))).length,isPer=i=>col(i).filter(v=>period(v)).length;
  const pn=['mes','periodo','month','competencia','data','date','ref'],vn=['quantidade','qtd','consumo','valor','total','quantity','amount','unidades'];
  let mi=hd.findIndex(h=>pn.some(x=>h==x||h.startsWith(x)));
@@ -479,7 +483,7 @@ async function xlsxTable(buf){if(typeof DecompressionStream=='undefined')throw E
  return T}
 async function importFile(f){const st=$('uploadStatus');st.textContent='Lendo '+f.name+'…';try{const ext=f.name.split('.').pop().toLowerCase();let T;
  if(ext=='xlsx'||ext=='xlsm')T=await xlsxTable(await f.arrayBuffer());else if(ext=='xls')throw Error('arquivos .xls antigos não são lidos aqui. Abra no Excel, use Salvar como e escolha .xlsx ou CSV.');else T=parseCSV(await f.text());
- const r=tableToRows(T,f.name);rows=r.rows;selected=rows.length-1;st.textContent=r.msg;renderDashboard();renderPreview();toast('Dados carregados e dashboard atualizado.')}catch(err){st.textContent='Não consegui importar: '+err.message;toast('Falha ao importar o arquivo.')}}
+ const r=tableToRows(T,f.name);rows=r.rows;selected=rows.length-1;st.textContent=r.msg;renderDashboard();renderPreview();toast('Dados carregados e dashboard atualizado.')}catch(err){st.textContent='Não consegui importar: '+err.message;toast('Falha ao importar: '+err.message)}}
 $('csvFile').onchange=async e=>{const f=e.target.files[0];if(f)await importFile(f);e.target.value=''};
 const upBox=document.querySelector('.upload');['dragover','dragenter'].forEach(ev=>upBox.addEventListener(ev,e=>{e.preventDefault();upBox.style.borderColor='var(--cyan)'}));upBox.addEventListener('dragleave',()=>upBox.style.borderColor='');upBox.addEventListener('drop',e=>{e.preventDefault();upBox.style.borderColor='';const f=e.dataTransfer.files[0];if(f)importFile(f)});
 $('template').onclick=()=>download('mes,quantidade\nJaneiro,120\nFevereiro,150\nMarco,180','modelo_nexus.csv');
@@ -529,6 +533,11 @@ function persist(){try{DB.rows=rows;localStorage.setItem('nx_db4',JSON.stringify
 const _rd=renderDashboard;renderDashboard=function(){_rd();persist();$('exTag').style.display=DB.example&&!DB.entries.length?'':'none'};
 const N=v=>{const x=num(v);return isNaN(x)?NaN:x},brl=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const tot=e=>e.qtd*e.preco*(1-e.desc/100)*(1+e.imp/100),setMsg=(id,t,ok)=>{const m=$(id);m.textContent=t;m.className='msg '+(ok?'ok':'err')};
+/* utilidades usadas já na primeira renderização: precisam existir antes dela */
+const sumBy=(a,f)=>a.reduce((x,e)=>x+f(e),0),bul=a=>a.map(x=>'• '+x).join('\n'),dl2=(n,t,y)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([t],{type:y}));a.href=u;a.download=n;a.click();URL.revokeObjectURL(u)};
+const keyOf=(e,g)=>{const d=e.data||'';return g=='mes'?(d?d.slice(0,7):'Sem data'):g=='ano'?(d?d.slice(0,4):'Sem data'):g=='dia'?(d||'Sem data'):(e[g]||'Não informado')};
+const lab=k=>/^\d{4}-\d{2}$/.test(k)?MN[+k.slice(5)-1]+'/'+k.slice(0,4):/^\d{4}-\d{2}-\d{2}$/.test(k)?k.split('-').reverse().join('/'):k;
+const dated=g=>group(g).filter(o=>/^\d{4}/.test(o.k)).sort((a,b)=>a.k.localeCompare(b.k));
 function syncRows(){if(!DB.entries.length)return;const m=new Map();DB.entries.forEach(e=>{const [y,mo]=e.data.split('-').map(Number),k=y*12+mo-1,o=m.get(k)||{k,month:MN[mo-1]+'/'+y,value:0};o.value+=e.qtd;m.set(k,o)});rows=[...m.values()].sort((a,b)=>a.k-b.k).map(o=>({month:o.month,value:Math.round(o.value*100)/100}));selected=rows.length-1;DB.example=false}
 function renderCatalog(){$('cBody').innerHTML=DB.catalog.length?DB.catalog.map(p=>`<tr><td>${esc(p.cod)}</td><td>${esc(p.nome)}</td><td>${esc(p.cat)}</td><td>${esc(p.un)}</td><td>${brl(p.preco)}</td><td>${brl(p.custo)}</td><td><button class="btn mini" data-delp="${p.id}">Excluir</button></td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--muted)">Nenhum produto ainda. Cadastre o primeiro acima.</td></tr>';$('prodList').innerHTML=DB.catalog.map(p=>`<option value="${esc(p.nome)}">`).join('')}
 function renderEntries(){const E=[...DB.entries].sort((a,b)=>b.data.localeCompare(a.data));$('lBody').innerHTML=E.length?E.map(e=>`<tr><td>${e.data.split('-').reverse().join('/')}</td><td>${esc(e.prod)}</td><td>${fmt(e.qtd)}</td><td>${brl(tot(e))}</td><td>${esc(e.resp)}</td><td>${esc(e.tipo)}</td><td><button class="btn mini" data-dup="${e.id}">Duplicar</button> <button class="btn mini" data-dele="${e.id}">Excluir</button></td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--muted)">Nenhum lançamento. Preencha o formulário acima e clique em Lançar.</td></tr>';
@@ -568,11 +577,7 @@ $('dashList').addEventListener('click',ev=>{const b=ev.target.closest('button');
 renderDash();
 
 /* ===== V4 · lançamentos sem campos obrigatórios, analista de dados, relatório, dashboard e apresentação ===== */
-const sumBy=(a,f)=>a.reduce((x,e)=>x+f(e),0),bul=a=>a.map(x=>'• '+x).join('\n'),dl2=(n,t,y)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([t],{type:y}));a.href=u;a.download=n;a.click();URL.revokeObjectURL(u)};
-const keyOf=(e,g)=>{const d=e.data||'';return g=='mes'?(d?d.slice(0,7):'Sem data'):g=='ano'?(d?d.slice(0,4):'Sem data'):g=='dia'?(d||'Sem data'):(e[g]||'Não informado')};
-const lab=k=>/^\d{4}-\d{2}$/.test(k)?MN[+k.slice(5)-1]+'/'+k.slice(0,4):/^\d{4}-\d{2}-\d{2}$/.test(k)?k.split('-').reverse().join('/'):k;
 function group(g){const m=new Map();DB.entries.forEach(e=>{const k=keyOf(e,g),o=m.get(k)||{k,n:0,q:0,v:0};o.n++;o.q+=e.qtd;o.v+=tot(e);m.set(k,o)});return[...m.values()].sort((a,b)=>/^\d/.test(a.k)&&/^\d/.test(b.k)?a.k.localeCompare(b.k):b.v-a.v)}
-const dated=g=>group(g).filter(o=>/^\d{4}/.test(o.k)).sort((a,b)=>a.k.localeCompare(b.k));
 function readEntry(){const g=i=>$(i).value.trim(),L={lQtd:'Quantidade',lPreco:'Preço unitário',lDesc:'Desconto',lImp:'Imposto'},v={};for(const i in L){const t=g(i);v[i]=t===''?0:N(t);if(isNaN(v[i]))return'O campo '+L[i]+' precisa ser um número (ex.: 10 ou 2,5) ou ficar vazio.'}
  if(v.lDesc<0||v.lDesc>100)return'O desconto deve estar entre 0 e 100%.';if(v.lImp<0)return'O imposto deve ser 0 ou maior.';
  const e={id:uid(),data:g('lData'),prod:g('lProd'),qtd:v.lQtd,preco:v.lPreco,desc:v.lDesc,imp:v.lImp,resp:g('lResp'),tipo:g('lTipo')};if(!e.data&&!e.prod&&!e.qtd&&!e.preco&&!e.resp)return'Preencha pelo menos um campo para lançar.';return e}
@@ -654,7 +659,7 @@ async function importFile(f){const st=$('uploadStatus');st.textContent='Lendo '+
  let novos=0;if(r.entries&&r.entries.length){const keys=new Set(DB.entries.map(e=>e.srcKey).filter(Boolean));
   r.entries.forEach(e=>{if(e.srcKey&&keys.has(e.srcKey))return;DB.entries.push(Object.assign({id:uid()},e));keys.add(e.srcKey);novos++});
   if(novos)syncRows()}
- st.textContent=r.msg+(r.entries&&r.entries.length&&!novos?' Esse arquivo já tinha sido importado: nenhum lançamento duplicado.':'')+' Projeto: '+p.name+'.';renderAll();persist();toast('Dados carregados no projeto “'+p.name+'”.')}catch(err){st.textContent='Não consegui importar: '+err.message;toast('Falha ao importar o arquivo.')}}
+ st.textContent=r.msg+(r.entries&&r.entries.length&&!novos?' Esse arquivo já tinha sido importado: nenhum lançamento duplicado.':'')+' Projeto: '+p.name+'.';renderAll();persist();toast('Dados carregados no projeto “'+p.name+'”.')}catch(err){st.textContent='Não consegui importar: '+err.message;toast('Falha ao importar: '+err.message)}}
 function spark(r){if(r.length<2)return'';const v=r.map(x=>x.value),mx=Math.max(...v),mn=Math.min(...v),pts=v.map((y,i)=>(i/(v.length-1)*260).toFixed(1)+','+(46-(mx==mn?.5:(y-mn)/(mx-mn))*40).toFixed(1)).join(' ');return`<svg viewBox="0 0 260 50" width="100%" height="50" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--purple)" stroke-width="2.5"/></svg>`}
 function renderProjects(){saveActive();$('projectsList').innerHTML=DB.projects.length?DB.projects.map(p=>{const r=p.rows,last=r.at(-1),pv=r.at(-2),g=last&&pv&&pv.value?(last.value/pv.value-1)*100:null,act=p.id==DB.cur;return`<div class="pcard${act?' act':''}"><div><b>${esc(p.name)}</b>${act?'<span class="tag">ABERTO</span>':''}${p.example?'<span class="tag">EXEMPLO</span>':''}<small>${esc(p.src||(r.length?'':'Sem dados ainda: suba uma planilha ou faça lançamentos'))}</small></div>${spark(r)}<div class="tot"><span>Períodos<b>${r.length}</b></span><span>Último<b>${last?fmt(last.value):'—'}</b></span><span>Variação<b>${g==null?'—':pct(g)}</b></span><span>Lançamentos<b>${p.entries.length}</b></span></div><div class="pbtn"><button class="btn primary mini" data-po="${p.id}">Abrir dashboard</button> <button class="btn mini" data-pu="${p.id}">Subir planilha</button> <button class="btn mini" data-pr="${p.id}">Relatório HTML</button> <button class="btn mini" data-pd="${p.id}">Excluir</button></div></div>`}).join(''):'<p class="panel-sub">Nenhum projeto. Clique em Criar projeto para começar.</p>'}
 $('projectsList').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
