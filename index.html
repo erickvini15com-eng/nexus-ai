@@ -364,7 +364,7 @@ function delta(i){return i>0&&rows[i-1].value!==0?(rows[i].value/rows[i-1].value
 function trendStep(){let d=rows.slice(1).map((r,i)=>r.value-rows[i].value);return d.length?average(d):0}
 function forecast(n=2){let step=trendStep(),last=(rows.at(-1)||{value:0}).value;return Array.from({length:n},(_,i)=>Math.max(0,Math.round(last+step*(i+1))))}
 function nextMonth(m){let names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],i=names.findIndex(x=>x.toLowerCase()===m.toLowerCase());return i<0?'Próx. '+m:names[(i+1)%12]}
-function renderMonthButtons(){$('monthButtons').innerHTML=rows.map((r,i)=>`<button class="period ${i===selected?'active':''}" data-i="${i}">${r.month}</button>`).join('');document.querySelectorAll('.period').forEach(b=>b.onclick=()=>{selected=+b.dataset.i;renderDashboard();toast('Painel atualizado para '+rows[selected].month)})}
+function renderMonthButtons(){$('monthButtons').innerHTML=rows.map((r,i)=>`<button class="period ${i===selected?'active':''}" data-i="${i}">${r.month}</button>`).join('');document.querySelectorAll('#monthButtons .period').forEach(b=>b.onclick=()=>{selected=+b.dataset.i;renderDashboard();toast('Painel atualizado para '+rows[selected].month)})}
 function animateText(el,text){el.classList.remove('bump');void el.offsetWidth;el.textContent=text;el.classList.add('bump')}
 function renderDashboard(){
  renderMonthButtons();let r=rows[selected],prev=rows[Math.max(0,selected-1)],g=delta(selected),avg=average(rows.slice(0,selected+1).map(x=>x.value)),next=selected===rows.length-1?forecast(1)[0]:rows[selected+1].value;
@@ -471,7 +471,7 @@ function tableToRows(T,fname){T=T.filter(r=>r.some(c=>String(c==null?'':c).trim(
   });
  }
  const tecs=[...new Set(entries.map(e=>e.resp).filter(Boolean))];
- return{rows:out.map(o=>({month:o.label,value:Math.round(o.value*100)/100})),entries,tecs,msg:`${fname}: ${out.length} período(s) carregado(s) usando ${mi>=0?'“'+T[0][mi]+'” como período e ':'o nome do arquivo como período e '}“${T[0][vi]}” como quantidade.${skip?' '+skip+' linha(s) sem dado válido foram ignoradas.':''}${entries.length?' '+entries.length+' lançamento(s) separado(s)'+(tecs.length?' por técnico ('+tecs.join(', ')+')':'')+' — veja em Lançamentos, no painel Comparar técnicos.':''} Os gráficos e indicadores foram atualizados.`}}
+ return{rows:out.map(o=>({month:o.label,value:Math.round(o.value*100)/100,k:o.k>=1000?o.k:undefined})),entries,tecs,msg:`${fname}: ${out.length} período(s) carregado(s) usando ${mi>=0?'“'+T[0][mi]+'” como período e ':'o nome do arquivo como período e '}“${T[0][vi]}” como quantidade.${skip?' '+skip+' linha(s) sem dado válido foram ignoradas.':''}${entries.length?' '+entries.length+' lançamento(s) separado(s)'+(tecs.length?' por técnico ('+tecs.join(', ')+')':'')+' — veja em Lançamentos, no painel Comparar técnicos.':''} Os gráficos e indicadores foram atualizados.`}}
 async function inflate(u8){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
 async function xlsxTable(buf){if(typeof DecompressionStream=='undefined')throw Error('este navegador não lê Excel. Salve a planilha como CSV e envie de novo.');
  const dv=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!=0x06054b50)e--;if(e<0)throw Error('o arquivo não parece ser um Excel (.xlsx) válido.');
@@ -581,7 +581,7 @@ function group(g){const m=new Map();DB.entries.forEach(e=>{const k=keyOf(e,g),o=
 function readEntry(){const g=i=>$(i).value.trim(),L={lQtd:'Quantidade',lPreco:'Preço unitário',lDesc:'Desconto',lImp:'Imposto'},v={};for(const i in L){const t=g(i);v[i]=t===''?0:N(t);if(isNaN(v[i]))return'O campo '+L[i]+' precisa ser um número (ex.: 10 ou 2,5) ou ficar vazio.'}
  if(v.lDesc<0||v.lDesc>100)return'O desconto deve estar entre 0 e 100%.';if(v.lImp<0)return'O imposto deve ser 0 ou maior.';
  const e={id:uid(),data:g('lData'),prod:g('lProd'),qtd:v.lQtd,preco:v.lPreco,desc:v.lDesc,imp:v.lImp,resp:g('lResp'),tipo:g('lTipo')};if(!e.data&&!e.prod&&!e.qtd&&!e.preco&&!e.resp)return'Preencha pelo menos um campo para lançar.';return e}
-function syncRows(){const m=new Map();DB.entries.forEach(e=>{if(!/^\d{4}-\d{2}/.test(e.data))return;const[y,mo]=e.data.split('-').map(Number),k=y*12+mo-1,o=m.get(k)||{k,month:MN[mo-1]+'/'+y,value:0};o.value+=e.qtd;m.set(k,o)});if(m.size){rows=[...m.values()].sort((a,b)=>a.k-b.k).map(o=>({month:o.month,value:Math.round(o.value*100)/100}));selected=rows.length-1}if(DB.entries.length)DB.example=false}
+function syncRows(){const m=new Map();DB.entries.forEach(e=>{if(!/^\d{4}-\d{2}/.test(e.data))return;const[y,mo]=e.data.split('-').map(Number),k=y*12+mo-1,o=m.get(k)||{k,month:MN[mo-1]+'/'+y,value:0};o.value+=e.qtd;m.set(k,o)});if(m.size){rows=[...m.values()].sort((a,b)=>a.k-b.k).map(o=>({month:o.month,value:Math.round(o.value*100)/100,k:o.k}));selected=rows.length-1}if(DB.entries.length)DB.example=false}
 function renderEntries(){const E=[...DB.entries].sort((a,b)=>b.data.localeCompare(a.data));$('lBody').innerHTML=E.length?E.map(e=>`<tr><td>${e.data?e.data.split('-').reverse().join('/'):'—'}</td><td>${esc(e.prod)||'—'}</td><td>${fmt(e.qtd)}</td><td>${brl(tot(e))}</td><td>${esc(e.resp)||'—'}</td><td>${esc(e.tipo)}</td><td><button class="btn mini" data-dup="${e.id}">Duplicar</button> <button class="btn mini" data-dele="${e.id}">Excluir</button></td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--muted)">Nenhum lançamento. Preencha o que tiver acima e clique em Lançar.</td></tr>';
  const t=DB.entries.map(tot),sum=t.reduce((a,b)=>a+b,0);$('lTot').innerHTML=t.length?[['Lançamentos',t.length],['Quantidade',fmt(sumBy(DB.entries,e=>e.qtd))],['Valor total',brl(sum)],['Ticket médio',brl(sum/t.length)],['Maior',brl(Math.max(...t))],['Menor',brl(Math.min(...t))]].map(([a,b])=>`<span>${a}<b>${b}</b></span>`).join(''):'';
  const G=group($('gBy').value);$('gBody').innerHTML=G.length?G.map(o=>`<tr><td>${esc(lab(o.k))}</td><td>${o.n}</td><td>${fmt(o.q)}</td><td>${brl(o.v)}</td><td>${sum?fmt(o.v/sum*100)+'%':'n/d'}</td></tr>`).join(''):'<tr><td colspan="5" style="color:var(--muted)">Os grupos aparecem aqui depois do primeiro lançamento.</td></tr>';$('ctaBox').style.display=t.length?'':'none';if(!t.length)$('dashLive').style.display='none'}
@@ -1700,6 +1700,231 @@ function doDownload(){
  const _raA=renderAll;renderAll=function(){_raA();renderAnalista();renderTecTeto()};
  const _reA=renderEntries;renderEntries=function(){_reA();renderAnalista();renderTecTeto()};
  renderAnalista();renderTecTeto();
+})();
+
+
+/* ===== Filtro de período por data na Visão geral =====
+   Data inicial/final + atalhos (últimos 3/6 meses, ano todo).
+   Filtra indicadores, gráfico, tabela, foco dinâmico, analista e o
+   relatório baixado, sem apagar nem alterar os dados salvos: durante a
+   renderização, rows/entries são trocados pelos subconjuntos do período
+   e restaurados em seguida (persist/saveActive ficam suspensos no meio).
+   Convive com a seleção de mês único: limpar volta à visão completa. */
+(function(){
+ const bar=document.querySelector('#page-overview .periodbar');if(!bar)return;
+ const st=document.createElement('style');
+ st.textContent='.nx-rangebar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:-6px 0 17px}'
+  +'.nx-rangebar .nx-rlabel{font-size:9px;color:var(--muted);letter-spacing:.12em;margin-right:2px}'
+  +'.nx-rangebar label{font-size:9px;color:var(--muted);display:flex;align-items:center;gap:6px}'
+  +'.nx-rangebar input[type=date]{background:#111a2b;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:#b9c5dd;font-size:10px;color-scheme:dark;outline:0;font-family:inherit}'
+  +'body.light .nx-rangebar input[type=date]{background:#fff;color:#33415e;color-scheme:light}'
+  +'.nx-rangebar .nx-rstatus{font-size:10px;color:var(--muted)}'
+  +'.nx-rangebar .nx-rstatus b{color:var(--txt)}'
+  +'body.no-data #page-overview>*:not(.nodata):not(.projbar):not(.nx-rangebar){display:none!important}'
+  +'body.no-data #page-overview>#nxRangeBar{display:flex!important}';
+ document.head.appendChild(st);
+ const box=document.createElement('div');box.className='nx-rangebar';box.id='nxRangeBar';
+ box.innerHTML='<span class="nx-rlabel">FILTRO DE PERÍODO</span>'
+  +'<label>De <input type="date" id="nxRangeFrom" aria-label="Data inicial do filtro"></label>'
+  +'<label>Até <input type="date" id="nxRangeTo" aria-label="Data final do filtro"></label>'
+  +'<button type="button" class="period" data-nxrange="3">Últimos 3 meses</button>'
+  +'<button type="button" class="period" data-nxrange="6">Últimos 6 meses</button>'
+  +'<button type="button" class="period" data-nxrange="ano">Ano todo</button>'
+  +'<button type="button" class="period" id="nxRangeClear" style="display:none">✕ Limpar filtro</button>'
+  +'<span class="nx-rstatus" id="nxRangeStatus"></span>';
+ bar.after(box);
+ const inFrom=$('nxRangeFrom'),inTo=$('nxRangeTo'),btnClear=$('nxRangeClear'),status=$('nxRangeStatus');
+ let range=null,swapping=false;
+ const _persist=persist;persist=function(){if(!swapping)return _persist.apply(this,arguments)};
+ const _saveActive=saveActive;saveActive=function(){if(!swapping)return _saveActive.apply(this,arguments)};
+ const isoRE=/^\d{4}-\d{2}-\d{2}$/;
+ const pad=n=>String(n).padStart(2,'0');
+ const isoOf=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
+ const monthEnd=(y,m)=>new Date(Date.UTC(y,m+1,0)).getUTCDate();
+ const keyOfISO=s=>{const[y,m]=s.split('-').map(Number);return y*12+m-1};
+ const fmtBR=s=>isoRE.test(s||'')?s.split('-').reverse().join('/'):'';
+ /* mês/ano de cada linha do histórico (rows), mesmo em projetos antigos
+    em que o rótulo é só "Setembro", sem ano */
+ function rowKeys(fullRows,entries){
+  const keys=fullRows.map(r=>{
+   if(r&&typeof r.k==='number'&&r.k>=1000)return r.k;
+   const p=typeof period==='function'?period(r&&r.month):null;
+   return p&&p.k>=1000?p.k:null});
+  const months=fullRows.map((r,i)=>{
+   if(keys[i]!=null)return keys[i]%12;
+   const p=typeof period==='function'?period(r&&r.month):null;
+   return p&&p.k<12?p.k:null});
+  if(keys.every(k=>k==null)){
+   const datas=(entries||[]).map(e=>e.data).filter(d=>isoRE.test(d||'')).sort();
+   const anchor=datas.length?datas[datas.length-1]:new Date().toISOString().slice(0,10);
+   const aK=keyOfISO(anchor),aM=aK%12,lastM=months[months.length-1];
+   if(lastM!=null)keys[keys.length-1]=aK-((aM-lastM+12)%12);
+  }
+  for(let i=1;i<keys.length;i++)if(keys[i]==null&&keys[i-1]!=null&&months[i]!=null){
+   let c=Math.floor(keys[i-1]/12)*12+months[i];while(c<=keys[i-1])c+=12;keys[i]=c}
+  for(let i=keys.length-2;i>=0;i--)if(keys[i]==null&&keys[i+1]!=null&&months[i]!=null){
+   let c=Math.floor(keys[i+1]/12)*12+months[i];while(c>=keys[i+1])c-=12;keys[i]=c}
+  return keys;
+ }
+ function filteredData(){
+  const fullRows=rows||[],fullEntries=DB.entries||[],keys=rowKeys(fullRows,fullEntries);
+  const fromK=range.from?keyOfISO(range.from):-Infinity,toK=range.to?keyOfISO(range.to):Infinity;
+  const fEntries=fullEntries.filter(e=>isoRE.test(e.data||'')
+   &&(!range.from||e.data>=range.from)&&(!range.to||e.data<=range.to));
+  const aligned=(!range.from||range.from.slice(8)==='01')
+   &&(!range.to||+range.to.slice(8)>=monthEnd(+range.to.slice(0,4),+range.to.slice(5,7)-1));
+  let fRows;
+  if(fEntries.length&&!aligned){
+   /* recorte no meio do mês: recalcula os meses só com os lançamentos do intervalo */
+   const m=new Map();
+   fEntries.forEach(e=>{const k=keyOfISO(e.data),o=m.get(k)||{k,month:MN[k%12]+'/'+Math.floor(k/12),value:0};
+    o.value+=+e.qtd||0;m.set(k,o)});
+   fRows=[...m.values()].sort((a,b)=>a.k-b.k)
+    .map(o=>({month:o.month,value:Math.round(o.value*100)/100,k:o.k}));
+  }else{
+   fRows=fullRows.filter((r,i)=>keys[i]!=null&&keys[i]>=fromK&&keys[i]<=toK);
+  }
+  const nMeses=range.from&&range.to?Math.max(1,toK-fromK+1):fRows.length;
+  let prevTotal=null;
+  if(range.from){
+   const prev=fullRows.filter((r,i)=>keys[i]!=null&&keys[i]>=fromK-nMeses&&keys[i]<fromK);
+   if(prev.length)prevTotal=prev.reduce((a,r)=>a+(+r.value||0),0);
+  }
+  return{fRows,fEntries,prevTotal,nMeses};
+ }
+ function withFiltered(fn){
+  if(!range)return fn();
+  if(range.proj!==(DB.cur||null)){range=null;syncUi();return fn()}
+  const f=filteredData(),fullRows=rows,fullEntries=DB.entries,fullSel=selected;
+  rows=f.fRows;DB.entries=f.fEntries;
+  selected=f.fRows.length?Math.min(Math.max(0,selected),f.fRows.length-1):0;
+  swapping=true;
+  try{return fn(f)}finally{
+   rows=fullRows;DB.entries=fullEntries;
+   if(!f.fRows.length)selected=fullSel;
+   swapping=false;
+  }
+ }
+ function syncUi(){
+  inFrom.value=range&&range.from?range.from:'';
+  inTo.value=range&&range.to?range.to:'';
+  btnClear.style.display=range?'':'none';
+  box.querySelectorAll('[data-nxrange]').forEach(b=>
+   b.classList.toggle('active',!!range&&range.shortcut===b.dataset.nxrange));
+  if(!range){status.textContent='';return}
+  const f=filteredData();
+  const ndT=document.querySelector('#page-overview .nodata h3');
+  if(!f.fRows.length&&!f.fEntries.length){
+   status.innerHTML='<b>Nenhum dado nesse período.</b> Escolha outras datas ou limpe o filtro.';
+   if(ndT)ndT.textContent='Nenhum dado no período filtrado';
+   return;
+  }
+  if(ndT)ndT.textContent='Este projeto ainda não tem dados';
+  const de=range.from?fmtBR(range.from):'o início',ate=range.to?fmtBR(range.to):'a última data';
+  status.innerHTML='Mostrando <b>'+de+' a '+ate+'</b> · '+f.fRows.length+' mês(es)'
+   +(f.fEntries.length?' · '+f.fEntries.length+' lançamento(s)':'');
+ }
+ function overrideMetrics(f){
+  if(!f.fRows.length)return;
+  const cs=$('compareSelect');
+  if(cs&&cs.value==='selected')return; /* mês único escolhido: respeita */
+  const total=f.fRows.reduce((a,r)=>a+(+r.value||0),0);
+  const avg=total/f.fRows.length;
+  animateText($('mConsumption'),fmt(total)+' un.');
+  animateText($('mAverage'),fmt(avg)+' un.');
+  $('averageCaption').textContent='média mensal em '+f.fRows.length+' mês(es) do filtro';
+  if(f.prevTotal!=null&&f.prevTotal>0){
+   const g=(total/f.prevTotal-1)*100;
+   animateText($('mGrowth'),pct(g));
+   $('mConsumptionTrend').textContent=(g>=0?'↑ ':'↓ ')+Math.abs(g).toFixed(1).replace('.',',')+'%';
+   $('mConsumptionTrend').className='trend'+(g<0?' down':'');
+   $('growthCaption').textContent='total do filtro vs. período anterior de mesmo tamanho';
+  }else{
+   animateText($('mGrowth'),'—');
+   $('mConsumptionTrend').textContent='sem base anterior';
+   $('mConsumptionTrend').className='trend';
+   $('growthCaption').textContent='não há período anterior do mesmo tamanho para comparar';
+  }
+  const best=f.fRows.reduce((a,r)=>(+r.value||0)>(+a.value||0)?r:a,f.fRows[0]);
+  $('aiHeadline').textContent='Filtro de período ativo: '+fmt(total)+' un. no intervalo.';
+  $('aiSummary').textContent='De '+(range.from?fmtBR(range.from):'o início')+' a '
+   +(range.to?fmtBR(range.to):'a última data')+', o total foi '+fmt(total)+' unidades em '
+   +f.fRows.length+' mês(es), média de '+fmt(avg)+' por mês. Maior mês: '+best.month
+   +' ('+fmt(best.value)+' un.). Limpe o filtro para voltar à visão completa.';
+  $('aiMetric').textContent=fmt(total)+' un.';
+  const sub=$('chartSubtitle');
+  if(sub)sub.textContent='Período filtrado: '+(range.from?fmtBR(range.from):'início')
+   +' a '+(range.to?fmtBR(range.to):'última data');
+ }
+ function applyRange(from,to,shortcut){
+  if(from&&to&&from>to){toast('A data inicial está depois da data final. Ajuste as datas do filtro.');syncUi();return}
+  if(!from&&!to){clearRange();return}
+  range={from:from||null,to:to||null,shortcut:shortcut||'',proj:DB.cur||null};
+  const cs=$('compareSelect');if(cs)cs.value='all';
+  const f=filteredData();
+  selected=Math.max(0,f.fRows.length-1);
+  syncUi();renderDashboard();
+  toast('Filtro aplicado: '+(from?fmtBR(from):'início')+' a '+(to?fmtBR(to):'última data')+'.');
+ }
+ function clearRange(){
+  if(range){
+   const f=filteredData(),cur=f.fRows[selected];
+   const idx=cur?(rows||[]).indexOf(cur):-1;
+   selected=idx>=0?idx:Math.max(0,(rows||[]).length-1);
+  }
+  range=null;
+  const ndT=document.querySelector('#page-overview .nodata h3');
+  if(ndT)ndT.textContent='Este projeto ainda não tem dados';
+  syncUi();renderDashboard();
+  toast('Filtro limpo. Visão completa de volta.');
+ }
+ function latestISO(){
+  const datas=(DB.entries||[]).map(e=>e.data).filter(d=>isoRE.test(d||'')).sort();
+  if(datas.length)return datas[datas.length-1];
+  const keys=rowKeys(rows||[],[]).filter(k=>k!=null);
+  if(keys.length){const k=Math.max(...keys),y=Math.floor(k/12),m=k%12;
+   return isoOf(y,m,monthEnd(y,m))}
+  return new Date().toISOString().slice(0,10);
+ }
+ function shortcut(kind){
+  const last=latestISO(),ly=+last.slice(0,4),lm=+last.slice(5,7)-1;
+  if(kind==='ano'){applyRange(isoOf(ly,0,1),last,'ano');return}
+  const n=+kind,k=ly*12+lm-(n-1),y=Math.floor(k/12),m=k%12;
+  applyRange(isoOf(y,m,1),isoOf(ly,lm,monthEnd(ly,lm)),kind);
+ }
+ [inFrom,inTo].forEach(inp=>inp.addEventListener('change',()=>{
+  const f=inFrom.value||null,t=inTo.value||null;
+  if(f&&t&&f>t){status.innerHTML='<b>Ajuste a outra data</b> para aplicar o filtro.';return}
+  applyRange(f,t,'');
+ }));
+ box.querySelectorAll('[data-nxrange]').forEach(b=>
+  b.addEventListener('click',()=>shortcut(b.dataset.nxrange)));
+ btnClear.addEventListener('click',clearRange);
+ const _rdR=renderDashboard;
+ renderDashboard=function(){
+  if(!range)return _rdR();
+  const out=withFiltered(f=>{const r=_rdR();overrideMetrics(f);return r});
+  syncUi();
+  return out;
+ };
+ const _raR=renderAll;
+ renderAll=function(){const r=_raR();if(range)renderDashboard();return r};
+ const _reR=renderEntries;
+ renderEntries=function(){const r=_reR();
+  if(range&&$('page-overview').classList.contains('active'))renderDashboard();return r};
+ if(typeof dashData==='function'){
+  const _ddR=dashData;
+  dashData=function(s,n){return withFiltered(()=>_ddR(s,n))};
+ }
+ if(typeof exportCSV==='function'){
+  const _exR=exportCSV;
+  exportCSV=function(w){return withFiltered(()=>_exR(w))};
+ }
+ const csR=$('compareSelect');if(csR)csR.onchange=()=>renderDashboard();
+ const ctR=$('chartType');if(ctR)ctR.onchange=()=>renderDashboard();
+ window.__nxRange={get:()=>range,apply:applyRange,clear:clearRange,
+  filtered:()=>range?filteredData():null,shortcut};
+ syncUi();
 })();
 
 </script>
