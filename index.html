@@ -1736,6 +1736,25 @@ function doDownload(){
  const panel=document.createElement('div');panel.className='glass panel';panel.id='nxAnalistaPanel';panel.style.marginBottom='14px';
  const dyn=$('ovDynBox'),bar=ov.querySelector('.periodbar');
  if(dyn&&dyn.parentNode)dyn.after(panel);else if(bar)bar.after(panel);else ov.appendChild(panel);
+ /* interruptor leve para ativar/desativar o painel (padrão: ativado) */
+ const tglStyle=document.createElement('style');
+ tglStyle.textContent='#nxAnalistaToggle{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:11px;color:var(--muted)}'
+  +'#nxAnalistaToggle b{color:var(--txt);font-size:12px}'
+  +'#nxAnalistaSwitch{width:40px;height:22px;border-radius:99px;border:1px solid var(--line);background:#1a2742;position:relative;cursor:pointer;padding:0;flex:none;transition:background .2s}'
+  +'#nxAnalistaSwitch i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#8fa3c4;transition:left .2s,background .2s}'
+  +'#nxAnalistaSwitch[aria-checked="true"]{background:linear-gradient(90deg,#6d5cff,#00c2ff)}'
+  +'#nxAnalistaSwitch[aria-checked="true"] i{left:20px;background:#fff}'
+  +'body.no-data #nxAnalistaToggle{display:none!important}';
+ document.head.appendChild(tglStyle);
+ const tgl=document.createElement('div');tgl.id='nxAnalistaToggle';
+ tgl.innerHTML='<b>Analista de dados</b><button type="button" id="nxAnalistaSwitch" role="switch" aria-checked="true" aria-label="Ativar ou desativar o analista de dados"><i></i></button><span id="nxAnalistaState">Ativado</span>';
+ panel.before(tgl);
+ function analistaOn(){const p=typeof PJ==='function'?PJ():null;
+  if(p&&typeof p.analistaOn==='boolean')return p.analistaOn;
+  return DB.analistaOn!==false}
+ function setAnalistaOn(on){const p=typeof PJ==='function'?PJ():null;
+  if(p)p.analistaOn=on;else DB.analistaOn=on;persist()}
+ $('nxAnalistaSwitch').onclick=()=>{setAnalistaOn(!analistaOn());renderAnalista()};
  function tetoLinhas(info){
   const teto=getTeto();if(!teto.porItem&&!teto.geral)return'';
   let h='';
@@ -1751,6 +1770,11 @@ function doDownload(){
  }
  function renderAnalista(){
   if(!panel.isConnected)return;
+  const on=analistaOn(),sw=$('nxAnalistaSwitch'),stEl=$('nxAnalistaState');
+  if(sw)sw.setAttribute('aria-checked',on?'true':'false');
+  if(stEl)stEl.textContent=on?'Ativado':'Desativado';
+  panel.style.display=on?'':'none';
+  if(!on)return;
   const info=dimInfo(),teto=getTeto(),al=alertas(info),pv=previsao();
   const unid=info.money?'R$':'un.';
   panel.innerHTML='<h3 class="panel-title">Analista de dados</h3>'
@@ -1802,7 +1826,7 @@ function doDownload(){
   if(G.length&&info.mode!=='mes')out.push({acao:'Comparar a rotina de '+G[0].k+' (maior valor) com a de '+G[G.length-1].k+' (menor) e compartilhar o que funciona',prazo:'este mês',responsavel:'definir na reunião'});
   return out.slice(0,4);
  }
- window.__nxAnalista={alertas:()=>alertas(),resumo:()=>resumo(),decisoes:()=>decisoes(),previsao,previsaoTexto:()=>{const p=previsao();return p?p.txt:''},getTeto,setTeto,render:renderAnalista,dimInfo};
+ window.__nxAnalista={alertas:()=>alertas(),resumo:()=>resumo(),decisoes:()=>decisoes(),previsao,previsaoTexto:()=>{const p=previsao();return p?p.txt:''},getTeto,setTeto,render:renderAnalista,dimInfo,on:analistaOn,setOn:v=>{setAnalistaOn(!!v);renderAnalista()}};
  /* resumo e alertas também no relatório baixado */
  if(typeof dashData==='function'){
   const _dd=dashData;
@@ -1923,13 +1947,29 @@ function doDownload(){
    swapping=false;
   }
  }
+ /* primeira e última data (mês) dos dados do projeto aberto */
+ function dataExtent(){
+  const keys=rowKeys(rows||[],DB.entries||[]).filter(k=>k!=null);
+  (DB.entries||[]).forEach(e=>{if(isoRE.test(e.data||''))keys.push(keyOfISO(e.data))});
+  if(!keys.length)return null;
+  const k0=Math.min(...keys),k1=Math.max(...keys);
+  return{from:isoOf(Math.floor(k0/12),k0%12,1),
+   to:isoOf(Math.floor(k1/12),k1%12,monthEnd(Math.floor(k1/12),k1%12)),k0,k1};
+ }
  function syncUi(){
-  inFrom.value=range&&range.from?range.from:'';
-  inTo.value=range&&range.to?range.to:'';
+  const ext=dataExtent();
+  /* sem filtro: De/Até já mostram o período completo dos dados */
+  inFrom.value=range&&range.from?range.from:(ext?ext.from:'');
+  inTo.value=range&&range.to?range.to:(ext?ext.to:'');
   btnClear.style.display=range?'':'none';
   box.querySelectorAll('[data-nxrange]').forEach(b=>
    b.classList.toggle('active',!!range&&range.shortcut===b.dataset.nxrange));
-  if(!range){status.textContent='';return}
+  if(!range){
+   const ndT0=document.querySelector('#page-overview .nodata h3');
+   if(ndT0)ndT0.textContent='Este projeto ainda não tem dados';
+   status.innerHTML=ext?'Mostrando <b>'+fmtBR(ext.from)+' a '+fmtBR(ext.to)+'</b> · '
+    +((rows||[]).length?(rows||[]).length+' mês(es)':(DB.entries||[]).length+' lançamento(s)'):'';
+   return}
   const f=filteredData();
   const ndT=document.querySelector('#page-overview .nodata h3');
   if(!f.fRows.length&&!f.fEntries.length){
@@ -1976,6 +2016,11 @@ function doDownload(){
  }
  function applyRange(from,to,shortcut){
   if(from&&to&&from>to){toast('A data inicial está depois da data final. Ajuste as datas do filtro.');syncUi();return}
+  const ext=dataExtent();
+  if(ext){ /* campos e texto sempre dentro do período real dos dados */
+   if(from&&from<ext.from&&(!to||to>=ext.from))from=ext.from;
+   if(to&&to>ext.to&&(!from||from<=ext.to))to=ext.to;
+  }
   if(!from&&!to){clearRange();return}
   range={from:from||null,to:to||null,shortcut:shortcut||'',proj:DB.cur||null};
   const cs=$('compareSelect');if(cs)cs.value='all';
@@ -1996,19 +2041,14 @@ function doDownload(){
   syncUi();renderDashboard();
   toast('Filtro limpo. Visão completa de volta.');
  }
- function latestISO(){
-  const datas=(DB.entries||[]).map(e=>e.data).filter(d=>isoRE.test(d||'')).sort();
-  if(datas.length)return datas[datas.length-1];
-  const keys=rowKeys(rows||[],[]).filter(k=>k!=null);
-  if(keys.length){const k=Math.max(...keys),y=Math.floor(k/12),m=k%12;
-   return isoOf(y,m,monthEnd(y,m))}
-  return new Date().toISOString().slice(0,10);
- }
  function shortcut(kind){
-  const last=latestISO(),ly=+last.slice(0,4),lm=+last.slice(5,7)-1;
-  if(kind==='ano'){applyRange(isoOf(ly,0,1),last,'ano');return}
-  const n=+kind,k=ly*12+lm-(n-1),y=Math.floor(k/12),m=k%12;
-  applyRange(isoOf(y,m,1),isoOf(ly,lm,monthEnd(ly,lm)),kind);
+  const ext=dataExtent();if(!ext){toast('Este projeto ainda não tem dados para filtrar.');return}
+  const ly=Math.floor(ext.k1/12),lm=ext.k1%12;
+  let from;
+  if(kind==='ano')from=isoOf(ly,0,1);
+  else{const k=ext.k1-(+kind-1);from=isoOf(Math.floor(k/12),k%12,1)}
+  if(from<ext.from)from=ext.from; /* atalho não inventa mês sem dado */
+  applyRange(from,ext.to,kind);
  }
  [inFrom,inTo].forEach(inp=>inp.addEventListener('change',()=>{
   const f=inFrom.value||null,t=inTo.value||null;
@@ -2020,7 +2060,7 @@ function doDownload(){
  btnClear.addEventListener('click',clearRange);
  const _rdR=renderDashboard;
  renderDashboard=function(){
-  if(!range)return _rdR();
+  if(!range){const r=_rdR();syncUi();return r}
   const out=withFiltered(f=>{const r=_rdR();if(f)overrideMetrics(f);return r});
   syncUi();
   return out;
@@ -2041,7 +2081,7 @@ function doDownload(){
  const csR=$('compareSelect');if(csR)csR.onchange=()=>renderDashboard();
  const ctR=$('chartType');if(ctR)ctR.onchange=()=>renderDashboard();
  window.__nxRange={get:()=>range,apply:applyRange,clear:clearRange,
-  filtered:()=>range?filteredData():null,shortcut};
+  filtered:()=>range?filteredData():null,shortcut,extent:dataExtent,sync:syncUi};
  syncUi();
 })();
 
