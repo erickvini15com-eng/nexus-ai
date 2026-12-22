@@ -452,6 +452,7 @@ function tableToRows(T,fname){T=T.filter(r=>r.some(c=>String(c==null?'':c).trim(
    const t=String(v).trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
    m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(m)return (+m[3]<100?2000+(+m[3]):+m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
    const per=period(t);if(per&&per.k>=1000){const y=Math.floor(per.k/12),mo=per.k%12;return y+'-'+String(mo+1).padStart(2,'0')+'-01'}
+   if(per&&per.k<12)return new Date().getFullYear()+'-'+String(per.k+1).padStart(2,'0')+'-01';
    return hoje};
   body.forEach((r,ri)=>{
    const resp=tecI>=0?String(r[tecI]==null?'':r[tecI]).trim():'';
@@ -464,7 +465,7 @@ function tableToRows(T,fname){T=T.filter(r=>r.some(c=>String(c==null?'':c).trim(
    if(isNaN(qtd)&&isNaN(preco)&&isNaN(total))return;
    if(isNaN(qtd))qtd=1;
    if(isNaN(preco))preco=!isNaN(total)&&qtd?total/qtd:0;
-   const ent={data:isoDate(dateI>=0?r[dateI]:(mi>=0?r[mi]:'')),prod:prod||'Material',qtd,preco,desc:0,imp:0,resp,tipo:'saída',
+   const ent={data:isoDate((dateI>=0?r[dateI]:(mi>=0?r[mi]:fallback))||fallback),prod:prod||'Material',qtd,preco,desc:0,imp:0,resp,tipo:'saída',
      srcKey:norm(fname)+'|'+ri+'|'+norm(resp)+'|'+norm(prod)+'|'+norm(dimNome)+'='+norm(dimVal)+'|'+qtd+'|'+preco};
    if(dimVal)ent.dim={nome:dimNome,valor:dimVal};
    entries.push(ent);
@@ -655,11 +656,22 @@ $('projBadge').onclick=()=>navigate('projects');
 async function parseFile(f){const ext=f.name.split('.').pop().toLowerCase();let T;if(ext=='xlsx'||ext=='xlsm')T=await xlsxTable(await f.arrayBuffer());else if(ext=='xls')throw Error('arquivos .xls antigos não são lidos aqui. Abra no Excel, use Salvar como e escolha .xlsx ou CSV.');else T=parseCSV(await f.text());return tableToRows(T,f.name)}
 async function importFile(f){const st=$('uploadStatus');st.textContent='Lendo '+f.name+'…';try{const r=await parseFile(f);let p=PJ();if(!p){p=newProj(f.name.replace(/\.[^.]+$/,''));DB.cur=p.id;DB.entries=p.entries}
  if(DB.entries.length&&!(r.entries&&r.entries.length)&&!confirm('Este projeto tem lançamentos. O histórico do dashboard será trocado pelo conteúdo do arquivo (os lançamentos continuam salvos). Continuar?')){st.textContent='Importação cancelada.';return}
+ /* a importação soma no projeto aberto: se ele já tem meses fora do arquivo,
+    avisa antes e depois mostra só o período do arquivo (filtro de período),
+    para dados antigos não parecerem misturados com os novos */
+ const mkD=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})/);return m?+m[1]*12+ +m[2]-1:null};
+ const impKs=[...new Set([...(r.entries||[]).map(e=>mkD(e.data)),...(r.rows||[]).map(x=>typeof x.k=='number'&&x.k>=1000?x.k:null)].filter(k=>k!=null))].sort((a,b)=>a-b);
+ const oldKs=[...new Set(DB.entries.map(e=>mkD(e.data)).filter(k=>k!=null))];
+ const fora=oldKs.filter(k=>impKs.length&&!impKs.includes(k)).sort((a,b)=>a-b);
+ const labK=k=>MN[k%12]+'/'+Math.floor(k/12);
+ if(fora.length&&!confirm('Atenção: este projeto (“'+p.name+'”) já tem dados de '+fora.map(labK).join(', ')+', e este arquivo é de '+impKs.map(labK).join(', ')+'.\n\nSe continuar, os dados do arquivo serão ADICIONADOS ao mesmo projeto (nada é apagado) e a tela vai mostrar só o período do arquivo, com o filtro de período ligado. Para ver tudo junto depois, use “Limpar filtro”. Se você queria uma análise separada, cancele e crie um projeto novo para este arquivo.\n\nContinuar e adicionar ao projeto “'+p.name+'”?')){st.textContent='Importação cancelada. Nenhum dado foi adicionado.';return}
  rows=r.rows;selected=rows.length-1;p.src='Arquivo: '+f.name;p.example=false;
  let novos=0;if(r.entries&&r.entries.length){const keys=new Set(DB.entries.map(e=>e.srcKey).filter(Boolean));
   r.entries.forEach(e=>{if(e.srcKey&&keys.has(e.srcKey))return;DB.entries.push(Object.assign({id:uid()},e));keys.add(e.srcKey);novos++});
   if(novos)syncRows()}
- st.textContent=r.msg+(r.entries&&r.entries.length&&!novos?' Esse arquivo já tinha sido importado: nenhum lançamento duplicado.':'')+' Projeto: '+p.name+'.';renderAll();persist();toast('Dados carregados no projeto “'+p.name+'”.')}catch(err){st.textContent='Não consegui importar: '+err.message;toast('Falha ao importar: '+err.message)}}
+ st.textContent=r.msg+(r.entries&&r.entries.length&&!novos?' Esse arquivo já tinha sido importado: nenhum lançamento duplicado.':'')+' Projeto: '+p.name+'.'+(fora.length?' O projeto também tem dados de '+fora.map(labK).join(', ')+', que continuam salvos; a tela está filtrada para '+impKs.map(labK).join(', ')+' (use “Limpar filtro” para ver tudo junto).':'');renderAll();persist();
+ if(window.__nxRange){if(fora.length&&impKs.length){const k0=impKs[0],k1=impKs[impKs.length-1],y0=Math.floor(k0/12),m0=k0%12,y1=Math.floor(k1/12),m1=k1%12,lastD=new Date(Date.UTC(y1,m1+1,0)).getUTCDate(),pad2=n=>String(n).padStart(2,'0');window.__nxRange.apply(y0+'-'+pad2(m0+1)+'-01',y1+'-'+pad2(m1+1)+'-'+pad2(lastD),'')}else if(window.__nxRange.get())window.__nxRange.clear()}
+ toast('Dados carregados no projeto “'+p.name+'”'+(fora.length?', mostrando só '+impKs.map(labK).join(', '):'')+'.')}catch(err){st.textContent='Não consegui importar: '+err.message;toast('Falha ao importar: '+err.message)}}
 function spark(r){if(r.length<2)return'';const v=r.map(x=>x.value),mx=Math.max(...v),mn=Math.min(...v),pts=v.map((y,i)=>(i/(v.length-1)*260).toFixed(1)+','+(46-(mx==mn?.5:(y-mn)/(mx-mn))*40).toFixed(1)).join(' ');return`<svg viewBox="0 0 260 50" width="100%" height="50" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--purple)" stroke-width="2.5"/></svg>`}
 function renderProjects(){saveActive();$('projectsList').innerHTML=DB.projects.length?DB.projects.map(p=>{const r=p.rows,last=r.at(-1),pv=r.at(-2),g=last&&pv&&pv.value?(last.value/pv.value-1)*100:null,act=p.id==DB.cur;return`<div class="pcard${act?' act':''}"><div><b>${esc(p.name)}</b>${act?'<span class="tag">ABERTO</span>':''}${p.example?'<span class="tag">EXEMPLO</span>':''}<small>${esc(p.src||(r.length?'':'Sem dados ainda: suba uma planilha ou faça lançamentos'))}</small></div>${spark(r)}<div class="tot"><span>Períodos<b>${r.length}</b></span><span>Último<b>${last?fmt(last.value):'—'}</b></span><span>Variação<b>${g==null?'—':pct(g)}</b></span><span>Lançamentos<b>${p.entries.length}</b></span></div><div class="pbtn"><button class="btn primary mini" data-po="${p.id}">Abrir dashboard</button> <button class="btn mini" data-pu="${p.id}">Subir planilha</button> <button class="btn mini" data-pr="${p.id}">Relatório HTML</button> <button class="btn mini" data-pd="${p.id}">Excluir</button></div></div>`}).join(''):'<p class="panel-sub">Nenhum projeto. Clique em Criar projeto para começar.</p>'}
 $('projectsList').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
